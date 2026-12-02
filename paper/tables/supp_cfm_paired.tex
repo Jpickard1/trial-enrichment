@@ -1,0 +1,22 @@
+\begin{table}[!t]
+\centering
+\caption{\textbf{Paired comparisons of \method{} with each foundation model.} Significantly better / significantly worse over the 12 organ $\times$ horizon tasks per site (Benjamini-Hochberg $q<0.05$ for the paired subject-level bootstrap difference in \AUROC{}). Per-task differences, intervals and $q$: \texttt{figures/source\_data/tabS6\_paired.csv}.}
+\label{tab:fc_cfm_paired}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Size-matched model} & \multicolumn{3}{c}{Full-grid model$^\P$} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Model & MGB & MIMIC & eICU & MGB & MIMIC & eICU \\
+\midrule
+\quad ETHOS & 7/2 & 11/0 & 8/3 & 12/0 & 12/0 & 12/0 \\
+\quad GenHPF & 10/1 & 10/0 & 8/1 & 12/0 & 12/0 & 12/0 \\
+\quad CEHR-BERT & 12/0 & 12/0 & 11/0 & 12/0 & 12/0 & 12/0 \\
+\quad CEHR-GPT & 12/0 & 12/0 & 11/0 & 12/0 & 12/0 & 12/0 \\
+\quad Delphi-2M & 12/0 & 12/0 & 12/0 & 12/0 & 12/0 & 12/0 \\
+\midrule
+Total (of 180) & \multicolumn{3}{c}{160/7} & \multicolumn{3}{c}{180/0} \\
+\bottomrule
+\end{tabular}
+\end{table}

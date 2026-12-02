@@ -1,0 +1,29 @@
+% Split from the generated table files (scripts/make_tables_framec.py); one table per file, single-column for the supplement.
+\begin{table*}[!t]
+\centering
+\caption{\textbf{Discrimination among grid points with suspected infection.} Events are positive grid points in the subgroup; \EICU{} is omitted because its microbiology table is populated for too few stays.}
+\label{tab:fc_si_auroc}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{llcccccc}
+\toprule
+ & & \multicolumn{3}{c}{\MGB{}} & \multicolumn{3}{c}{\MIMIC{}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+Organ & Horizon & All grid points & Suspected infection & Events & All grid points & Suspected infection & Events \\
+\midrule
+Respiratory & 6\,h & 0.763 (0.759--0.765) & 0.727 (0.722--0.733) & 12,892 & 0.768 (0.766--0.771) & 0.721 (0.718--0.725) & 25,973 \\
+Respiratory & 24\,h & 0.748 (0.744--0.752) & 0.723 (0.717--0.729) & 36,968 & 0.729 (0.726--0.732) & 0.704 (0.700--0.709) & 68,490 \\
+Cardiovascular & 6\,h & 0.904 (0.902--0.906) & 0.849 (0.844--0.854) & 8,827 & 0.841 (0.837--0.844) & 0.828 (0.824--0.833) & 8,196 \\
+Cardiovascular & 24\,h & 0.850 (0.847--0.853) & 0.806 (0.800--0.812) & 23,361 & 0.784 (0.779--0.788) & 0.775 (0.769--0.780) & 23,657 \\
+Renal & 6\,h & 0.978 (0.976--0.979) & 0.978 (0.977--0.980) & 3,143 & 0.967 (0.965--0.968) & 0.968 (0.967--0.970) & 5,839 \\
+Renal & 24\,h & 0.965 (0.963--0.966) & 0.966 (0.963--0.968) & 10,391 & 0.953 (0.951--0.955) & 0.952 (0.950--0.955) & 19,916 \\
+Hepatic & 6\,h & 0.958 (0.955--0.962) & 0.962 (0.957--0.967) & 1,192 & 0.918 (0.913--0.924) & 0.925 (0.919--0.931) & 1,793 \\
+Hepatic & 24\,h & 0.946 (0.942--0.949) & 0.950 (0.945--0.955) & 4,028 & 0.916 (0.911--0.921) & 0.918 (0.912--0.923) & 5,960 \\
+Coagulation & 6\,h & 0.961 (0.959--0.962) & 0.965 (0.963--0.967) & 3,486 & 0.940 (0.938--0.942) & 0.961 (0.959--0.963) & 5,643 \\
+Coagulation & 24\,h & 0.950 (0.948--0.951) & 0.953 (0.950--0.956) & 11,392 & 0.942 (0.940--0.944) & 0.953 (0.951--0.955) & 17,972 \\
+Neurologic & 6\,h & 0.907 (0.905--0.910) & 0.873 (0.868--0.878) & 5,844 & 0.826 (0.823--0.830) & 0.823 (0.818--0.828) & 10,137 \\
+Neurologic & 24\,h & 0.853 (0.850--0.857) & 0.823 (0.816--0.830) & 15,290 & 0.783 (0.779--0.787) & 0.779 (0.774--0.785) & 28,408 \\
+\bottomrule
+\end{tabular}
+
+\end{table*}

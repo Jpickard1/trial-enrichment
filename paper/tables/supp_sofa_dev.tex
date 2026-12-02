@@ -1,0 +1,17 @@
+\begin{table}[!t]
+\centering
+\caption{Deviations from the Original \sofa{} Scoring}
+\label{tab:sofa_dev}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.74\columnwidth}@{}}
+\toprule
+Component & Deviation \\
+\midrule
+All & Worst value over a rolling 24\,h window, every 6\,h; unmeasured components null, not imputed or set to 0. \\
+Renal & Creatinine only; urine output not scored. \\
+Respiratory & PaO\textsubscript{2} estimated from SpO\textsubscript{2} when no arterial value is in the window (\paoEstPctMgb{}\% of \mgb{} grid points); FiO\textsubscript{2} taken as 21\% when not charted (\fioDefaultPctMgb{}\%); window minimum PaO\textsubscript{2} paired with maximum FiO\textsubscript{2}; P/F rounded to one decimal. \\
+Cardiovascular & Phenylephrine, vasopressin and milrinone added; unknown-rate records assigned tier~3; missing weight set to 80\,kg; no minimum infusion duration. \\
+\bottomrule
+\end{tabular}
+\end{table}

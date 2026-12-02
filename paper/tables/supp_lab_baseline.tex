@@ -1,0 +1,29 @@
+% Split from the generated table files (scripts/make_tables_framec.py); one table per file, single-column for the supplement.
+\begin{table*}[!t]
+\centering
+\caption{\textbf{How much of each task is one measure crossing a threshold.} Measure is a logistic regression on the organ's defining measure alone (last value, 24-hour change, hours since measured, measured indicator), fitted at \MGB{} on the same rows and folds as \method{}; $\Delta$ is \method{} minus that baseline.}
+\label{tab:fc_lab_baseline}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{lllccccccccc}
+\toprule
+ & & & \multicolumn{3}{c}{\MGB{}} & \multicolumn{3}{c}{\MIMIC{}} & \multicolumn{3}{c}{\EICU{}} \\
+\cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12}
+Organ & Defining measure & Horizon & Measure & Ours & $\Delta$ & Measure & Ours & $\Delta$ & Measure & Ours & $\Delta$ \\
+\midrule
+Respiratory & PaO\textsubscript{2}, SpO\textsubscript{2} & 6\,h & 0.583 & 0.763 & +0.179$^{*}$ & 0.599 & 0.768 & +0.170$^{*}$ & 0.594 & 0.697 & +0.103$^{*}$ \\
+Respiratory & PaO\textsubscript{2}, SpO\textsubscript{2} & 24\,h & 0.587 & 0.748 & +0.161$^{*}$ & 0.586 & 0.729 & +0.144$^{*}$ & 0.586 & 0.675 & +0.088$^{*}$ \\
+Cardiovascular & Mean arterial pressure & 6\,h & 0.694 & 0.904 & +0.211$^{*}$ & 0.636 & 0.841 & +0.205$^{*}$ & 0.698 & 0.861 & +0.163$^{*}$ \\
+Cardiovascular & Mean arterial pressure & 24\,h & 0.663 & 0.850 & +0.187$^{*}$ & 0.610 & 0.784 & +0.173$^{*}$ & 0.663 & 0.802 & +0.139$^{*}$ \\
+Renal & Creatinine & 6\,h & 0.969 & 0.978 & +0.008$^{*}$ & 0.958 & 0.967 & +0.009$^{*}$ & 0.942 & 0.950 & +0.008$^{*}$ \\
+Renal & Creatinine & 24\,h & 0.944 & 0.965 & +0.021$^{*}$ & 0.931 & 0.953 & +0.023$^{*}$ & 0.919 & 0.931 & +0.011$^{*}$ \\
+Hepatic & Bilirubin & 6\,h & 0.920 & 0.958 & +0.039$^{*}$ & 0.911 & 0.918 & +0.007$^{*}$ & 0.904 & 0.915 & +0.010$^{*}$ \\
+Hepatic & Bilirubin & 24\,h & 0.919 & 0.946 & +0.026$^{*}$ & 0.897 & 0.916 & +0.020$^{*}$ & 0.892 & 0.905 & +0.014$^{*}$ \\
+Coagulation & Platelets & 6\,h & 0.926 & 0.961 & +0.035$^{*}$ & 0.916 & 0.940 & +0.024$^{*}$ & 0.916 & 0.944 & +0.028$^{*}$ \\
+Coagulation & Platelets & 24\,h & 0.913 & 0.950 & +0.037$^{*}$ & 0.911 & 0.942 & +0.032$^{*}$ & 0.904 & 0.934 & +0.030$^{*}$ \\
+Neurologic & Glasgow Coma Scale & 6\,h & 0.749 & 0.907 & +0.158$^{*}$ & 0.714 & 0.826 & +0.112$^{*}$ & 0.707 & 0.840 & +0.133$^{*}$ \\
+Neurologic & Glasgow Coma Scale & 24\,h & 0.689 & 0.853 & +0.164$^{*}$ & 0.666 & 0.783 & +0.117$^{*}$ & 0.679 & 0.778 & +0.098$^{*}$ \\
+\bottomrule
+\end{tabular}
+
+\end{table*}

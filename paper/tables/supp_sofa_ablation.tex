@@ -1,0 +1,31 @@
+% Built 2026-11-24 from $FIX/fixes3_sofa_ablation.csv (identical md5 8edb7199 in
+% ~/MGB-main, ~/prism-clean and /data/nguyenha/bfm/simclr_paper_20261028). Script: paper_work/make_sofa_abl.py.
+\begin{table*}[!t]
+\centering
+\caption{\textbf{Discrimination with and without the \SOFA{}-derived features.} \AUROC{} with all features (Full) and refitted without the \nSofaCols{} \SOFA{}-derived features (No \SOFA{}); positive $\Delta$ means they help.}
+\label{tab:supp_sofa_ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{llccccccccc}
+\toprule
+ & & \multicolumn{3}{c}{\MGB{}} & \multicolumn{3}{c}{\MIMIC{}} & \multicolumn{3}{c}{\EICU{}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Organ & Horizon & Full & No \SOFA{} & $\Delta$ & Full & No \SOFA{} & $\Delta$ & Full & No \SOFA{} & $\Delta$ \\
+\midrule
+Respiratory & 6\,h & 0.763 & 0.754 & +0.008$^*$ & 0.768 & 0.760 & +0.009$^*$ & 0.697 & 0.679 & +0.017$^*$ \\
+Respiratory & 24\,h & 0.748 & 0.739 & +0.008$^*$ & 0.729 & 0.721 & +0.009$^*$ & 0.675 & 0.656 & +0.019$^*$ \\
+Cardiovascular & 6\,h & 0.904 & 0.901 & +0.004$^*$ & 0.841 & 0.832 & +0.009$^*$ & 0.861 & 0.836 & +0.025$^*$ \\
+Cardiovascular & 24\,h & 0.850 & 0.846 & +0.004$^*$ & 0.784 & 0.775 & +0.009$^*$ & 0.802 & 0.773 & +0.029$^*$ \\
+Renal & 6\,h & 0.978 & 0.978 & 0.000 & 0.967 & 0.967 & 0.000 & 0.950 & 0.949 & +0.002$^*$ \\
+Renal & 24\,h & 0.965 & 0.964 & +0.001$^*$ & 0.953 & 0.953 & 0.000 & 0.931 & 0.932 & $-$0.001$^*$ \\
+Hepatic & 6\,h & 0.958 & 0.956 & +0.002 & 0.918 & 0.915 & +0.003 & 0.915 & 0.912 & +0.003 \\
+Hepatic & 24\,h & 0.946 & 0.945 & 0.000 & 0.916 & 0.916 & +0.001 & 0.905 & 0.899 & +0.006$^*$ \\
+Coagulation & 6\,h & 0.961 & 0.961 & 0.000 & 0.940 & 0.931 & +0.009$^*$ & 0.944 & 0.939 & +0.005$^*$ \\
+Coagulation & 24\,h & 0.950 & 0.949 & 0.000 & 0.942 & 0.942 & 0.000 & 0.934 & 0.934 & 0.000 \\
+Neurologic & 6\,h & 0.907 & 0.904 & +0.003$^*$ & 0.826 & 0.826 & 0.000 & 0.840 & 0.840 & 0.000 \\
+Neurologic & 24\,h & 0.853 & 0.849 & +0.004$^*$ & 0.783 & 0.780 & +0.003$^*$ & 0.778 & 0.773 & +0.005$^*$ \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\begin{minipage}{\linewidth}\footnotesize Across the 36 cells, the median $|\Delta|$ is \sofaAblMedian{} and the largest \sofaAblMax{} (cardiovascular, 24\,h, \EICU{}).\end{minipage}
+\end{table*}

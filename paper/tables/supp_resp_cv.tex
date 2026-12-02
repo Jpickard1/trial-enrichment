@@ -1,0 +1,22 @@
+% Moved from main.tex Section III-A (8-page cut, 2026-11-11); values unchanged from the main text.
+\begin{table}[!t]
+\centering
+\caption{\textbf{Respiratory and cardiovascular sensitivity analyses, 6-hour horizon.} (a) Respiratory \AUROC{} at \MGB{} by how the label window was scored; FiO\textsubscript{2} is charted mostly for patients already receiving supplemental oxygen. (b) Cardiovascular \AUROC{} with phenylephrine-only events, which include brief procedural infusions, set aside (Table~\ref{tab:sofa_dev}).}
+\label{tab:supp_resp_cv}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{lc}
+\toprule
+\multicolumn{2}{l}{\textit{(a) Respiratory, \MGB{}}} \\
+Window used a measured PaO\textsubscript{2} & 0.774 \\
+Window used PaO\textsubscript{2} estimated from SpO\textsubscript{2} & 0.756 \\
+Window had a charted FiO\textsubscript{2} & 0.642 \\
+FiO\textsubscript{2} defaulted to room air & 0.775 \\
+\midrule
+\multicolumn{2}{l}{\textit{(b) Cardiovascular: all events $\rightarrow$ phenylephrine-only events set aside}} \\
+\MGB{} & \cvMgbSixAuroc{} $\rightarrow$ 0.913 \\
+\MIMIC{} (phenylephrine-only: 37\% of events) & \cvMimicSixAuroc{} $\rightarrow$ 0.860 \\
+\EICU{} & \cvEicuSixAuroc{} $\rightarrow$ 0.868 \\
+\bottomrule
+\end{tabular}
+\end{table}

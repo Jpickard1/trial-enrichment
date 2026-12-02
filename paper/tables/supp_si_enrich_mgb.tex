@@ -1,0 +1,47 @@
+% Split from the generated table files (scripts/make_tables_framec.py); one table per file, single-column for the supplement.
+\begin{table*}[!t]
+\centering
+\caption{\textbf{Enrollment precision among grid points with suspected infection, \MGB{} (internal, out-of-fold).} Rules as in Fig.~\ref{fig:supp_matched}.}
+\label{tab:fc_enrich_si_mgb}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{lrccccc}
+\toprule
+ & \multicolumn{3}{c}{Comparator} & \multicolumn{3}{c}{Ours at matched sensitivity} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Rule & Flagged & PPV & Sens. & PPV (95\% CI) & Sens. & Fold (95\% CI) \\
+\midrule
+\multicolumn{7}{l}{\textit{Respiratory} (random-time enrollment PPV 0.409)} \\
+\quad Total \SOFA{}$\geq$2 & 13,932 & 0.429 & 0.667 & 0.477 (0.469--0.486) & 0.668 & 1.11 (1.10--1.12) \\
+\quad qSOFA$\geq$2 & 12,673 & 0.425 & 0.601 & 0.514 (0.504--0.523) & 0.604 & 1.21 (1.19--1.23) \\
+\quad Organ sub-score $=1$ & 13,766 & 0.429 & 0.660 & 0.484 (0.476--0.493) & 0.660 & 1.13 (1.12--1.14) \\
+\midrule
+\multicolumn{7}{l}{\textit{Cardiovascular} (random-time enrollment PPV 0.128)} \\
+\quad Total \SOFA{}$\geq$2 & 21,109 & 0.193 & 0.662 & 0.246 (0.240--0.252) & 0.662 & 1.27 (1.26--1.29) \\
+\quad qSOFA$\geq$2 & 19,245 & 0.185 & 0.578 & 0.352 (0.343--0.361) & 0.579 & 1.90 (1.86--1.94) \\
+\quad Organ sub-score $=1$ & 17,255 & 0.210 & 0.588 & 0.344 (0.335--0.353) & 0.589 & 1.64 (1.61--1.68) \\
+\midrule
+\multicolumn{7}{l}{\textit{Renal} (random-time enrollment PPV 0.051)} \\
+\quad Total \SOFA{}$\geq$2 & 21,799 & 0.046 & 0.420 & 0.613 (0.591--0.637) & 0.440 & 13.32 (12.44--14.26) \\
+\quad qSOFA$\geq$2 & 20,571 & 0.047 & 0.406 & 0.613 (0.591--0.637) & 0.440 & 13.02 (12.15--13.92) \\
+\quad Organ sub-score $=1$ & 10,457 & 0.104 & 0.456 & 0.589 (0.568--0.610) & 0.479 & 5.66 (5.33--6.02) \\
+\quad KDIGO creatinine rise & 7,124 & 0.116 & 0.346 & 0.639 (0.614--0.663) & 0.373 & 5.51 (5.15--5.91) \\
+\midrule
+\multicolumn{7}{l}{\textit{Hepatic} (random-time enrollment PPV 0.025)} \\
+\quad Total \SOFA{}$\geq$2 & 20,496 & 0.025 & 0.457 & 0.245 (0.226--0.263) & 0.471 & 9.83 (9.10--10.61) \\
+\quad qSOFA$\geq$2 & 19,116 & 0.024 & 0.419 & 0.263 (0.243--0.284) & 0.434 & 10.78 (9.87--11.70) \\
+\quad Organ sub-score $=1$ & 4,629 & 0.113 & 0.469 & 0.245 (0.226--0.263) & 0.471 & 2.17 (2.04--2.30) \\
+\midrule
+\multicolumn{7}{l}{\textit{Coagulation} (random-time enrollment PPV 0.067)} \\
+\quad Total \SOFA{}$\geq$2 & 22,801 & 0.061 & 0.461 & 0.479 (0.462--0.497) & 0.468 & 7.81 (7.46--8.19) \\
+\quad qSOFA$\geq$2 & 21,426 & 0.060 & 0.423 & 0.496 (0.477--0.515) & 0.454 & 8.25 (7.86--8.69) \\
+\quad Organ sub-score $=1$ & 9,346 & 0.173 & 0.532 & 0.369 (0.354--0.382) & 0.537 & 2.13 (2.07--2.20) \\
+\midrule
+\multicolumn{7}{l}{\textit{Neurologic} (random-time enrollment PPV 0.151)} \\
+\quad Total \SOFA{}$\geq$2 & 17,347 & 0.180 & 0.660 & 0.245 (0.238--0.253) & 0.661 & 1.37 (1.35--1.39) \\
+\quad qSOFA$\geq$2 & 15,700 & 0.174 & 0.578 & 0.389 (0.377--0.399) & 0.579 & 2.24 (2.18--2.30) \\
+\quad Organ sub-score $=1$ & 10,359 & 0.179 & 0.393 & 0.570 (0.553--0.587) & 0.394 & 3.18 (3.06--3.32) \\
+\bottomrule
+\end{tabular}
+
+\end{table*}

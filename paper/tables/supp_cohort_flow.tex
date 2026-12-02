@@ -1,0 +1,27 @@
+% Built 2026-11-24 from logs and result files (paths in EDIT_LOG.md):
+%   /data/nguyenha/bfm/mgb_bench/convert_{mgb,mimic,eicu}.log, mgb_bench_v2/filter_min_age_eicu.log,
+%   mgb_bench_v2/sofa_{site}.log, mgb_bench_v2/labels_{site}_restored.log,
+%   $FIX/fixes3_cohort.csv and fixes3_benchmark_rows.csv.
+\begin{table}[!t]
+\centering
+\caption{\textbf{Cohort construction.} Patients / ICU stays remaining after each step; grid points where shown.}
+\label{tab:cohort_flow}
+\footnotesize
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{L{0.22\linewidth}ccc}
+\toprule
+Step & \MGB{} & \MIMIC{} & \EICU{} \\
+\midrule
+Source ICU stays as delivered or published & n.r.$^a$ & n.r.$^b$ & n.r.$^b$ \\
+Converted to the common schema (criteria in text) & 76,454 / 91,383$^c$ & 65,355 / 94,444 & 139,227 / 199,547$^d$ \\
+\quad after the adult cut applied to \EICU{} & -- & -- & 138,795 / 199,006 \\
+Stays with ICU discharge after admission & 76,040 / 91,382 & 65,355 / 94,444 & 138,795 / 199,006 \\
+\quad 6-hour grid points & 1,335,310 & 1,418,801 & 2,249,583 \\
+Analysis grid: $\geq$1 grid point at risk for an organ task & 73,825 / 87,818 & 64,798 / 92,907 & 134,574 / 182,161 \\
+\quad grid points & 1,207,772 & 1,293,522 & 1,992,878 \\
+Benchmark subset (whole patients), patients / grid points & 7,494 / 120,025 & 3,063 / 59,821 & 4,266 / 59,643 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\begin{minipage}{\linewidth}\footnotesize n.r.: not recorded in the cohort-building logs. $^a$The criteria and counts of the Epic Clarity extraction are not part of the analysis code. $^b$The converters apply the inclusion criteria while reading the source tables and log only the counts kept. $^c$No age filter is applied at \MGB{}; the converter documents that the delivery contains no patient under 18. The patients table as written may include patients without a valid ICU stay; the next row counts patients with at least one. $^d$Stays with a positive unit-discharge offset and a numeric age; 432 patients (541 stays) under 18 were then removed. Analysis-grid counts are those of Table~\ref{tab:demographics}.\end{minipage}
+\end{table}

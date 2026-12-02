@@ -1,3 +1,4 @@
+% Shared preamble of main.tex and supplement.tex.
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{newtxtext}
@@ -6,68 +7,18 @@
 \usepackage{cite}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{makecell}
-\usepackage{titlesec}
 \usepackage{adjustbox}
-\usepackage{multirow}
-\usepackage{enumitem}
-\usepackage{url}
-\usepackage{xcolor}
-\usepackage{soul}                 % \hl{} in main.tex (dropped on Overleaf; restored by the merge)
-\usepackage{xr-hyper}             % cross-document refs; must load before hyperref
-\usepackage[hidelinks]{hyperref}
-\usepackage{cleveref}             % after hyperref
 \usepackage{array}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\definecolor{abstractpurple}{HTML}{6A1B9A}
-\definecolor{ieeeblue}{HTML}{004494}
-\renewcommand{\abstractname}{\textcolor{abstractpurple}{Abstract}}
-\renewcommand{\IEEEkeywordsname}{\textcolor{abstractpurple}{Index Terms}}
- 
+\usepackage{url}
+\usepackage[table]{xcolor}
+\usepackage{xr-hyper}             % cross-document references; before hyperref
+\usepackage[hidelinks]{hyperref}
+
 \graphicspath{{figs/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \emergencystretch=3em
- 
-\newif\ifdraft
-\drafttrue
-\ifdraft
-  \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-  \newcommand{\note}[1]{\textcolor{blue}{[NOTE: #1]}}
-  \newcommand{\chk}[1]{\textcolor{orange}{#1}}
-\else
-  \newcommand{\todo}[1]{}
-  \newcommand{\note}[1]{}
-  \newcommand{\chk}[1]{#1}
-\fi
-% unresolved three-way merge conflicts (MERGE_NOTES.md): both versions printed, repo first
-\newcommand{\mergeconflict}[1]{\textcolor{red}{\textbf{[MERGE #1}}}
-\newcommand{\mergeours}{\textcolor{red}{ REPO:}\color{teal}}
-\newcommand{\mergetheirs}{\color{black}\textcolor{red}{ | OVERLEAF:}\color{magenta}}
-\newcommand{\mergeend}{\color{black}\textcolor{red}{\textbf{]}}}
- 
-% \figgraphic{<width>}{<file>}: includes figs/<file>, or draws a labelled box if absent.
-% Strips a leading "figs/" so both "x.pdf" and "figs/x.pdf" resolve to the same file.
-\makeatletter
-\newcommand{\figgraphic}[2]{%
-  \begingroup
-  \def\figg@file{#2}%
-  \figg@stripfigs#2\@nil
-  \IfFileExists{figs/\figg@file}{%
-    \includegraphics[width=#1]{figs/\figg@file}%
-  }{%
-    \fbox{\parbox[c][5cm][c]{0.95#1}{\centering\small
-      Missing: \texttt{figs/\detokenize\expandafter{\figg@file}}}}%
-  }%
-  \endgroup
-}
-\def\figg@stripfigs#1\@nil{\figg@stripfigs@i#1figs/\@nil}
-\def\figg@stripfigs@i#1figs/#2\@nil{%
-  \ifx\relax#1\relax
-    \figg@stripfigs@ii#2\@nil
-  \fi
-}
-\def\figg@stripfigs@ii#1figs/\@nil{\def\figg@file{#1}}
-\makeatother
- 
+
+% Terms
 \newcommand{\method}{our model}
 \newcommand{\sofa}{SOFA}
 \newcommand{\mgb}{MGB}
@@ -75,7 +26,6 @@
 \newcommand{\eicu}{eICU-CRD}
 \newcommand{\auroc}{AUROC}
 \newcommand{\auprc}{AUPRC}
-\newcommand{\cfm}{CFM}
 \newcommand{\EPE}{\ensuremath{\mathrm{EPE}}}
 \newcommand{\qsofa}{qSOFA}
 \newcommand{\news}{NEWS}

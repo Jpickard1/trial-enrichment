@@ -1,9 +1,7 @@
 # Forecasting Organ Dysfunction Onset Horizons for Prognostic Enrichment in Sepsis Trials
 
-Code, aggregate results and manuscript source for
-
-> M. H. Nguyen and J. Pickard, "Forecasting Organ Dysfunction Onset Horizons for Prognostic
-> Enrichment in Sepsis Trials," submitted to *IEEE Journal of Biomedical and Health Informatics*.
+Code, aggregate results and manuscript source for the paper of the same title by
+M. H. Nguyen and J. Pickard.
 
 The model (called PRISM in the code) is a bank of 72 LightGBM classifiers: six organ systems
 (respiratory, cardiovascular, renal, hepatic, coagulation, neurologic) × twelve forecast horizons
@@ -95,14 +93,3 @@ cd paper && latexmk -pdf main.tex supplement.tex
   outside this repository and their scripts were not recovered. They are listed, with their inputs,
   in `docs/REPRODUCE.md` ("Manuscript map").
 - **Model weights** are not in this repository.
-
-## Citation
-
-```bibtex
-@article{nguyen2027organ,
-  author  = {Nguyen, Minh Hieu and Pickard, Joshua},
-  title   = {Forecasting Organ Dysfunction Onset Horizons for Prognostic Enrichment in Sepsis Trials},
-  journal = {IEEE Journal of Biomedical and Health Informatics},
-  note    = {Submitted}
-}
-```

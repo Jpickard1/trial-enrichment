@@ -68,8 +68,8 @@ identical predictions, and `verify_boosters.py` checks saved boosters against st
 # OUT must not exist. F, V and the checkout are mounted read-only during the run.
 bash scripts/reproduce_all.sh F V OUT          # resume with: --from STEP F V OUT
 
-# Figures 2-4 (reads CSVs under F/results and FM/results; about a minute)
-F=<F> FM=<FM> bash scripts/make_paper_figures.sh [--lead-time] paper/figs
+# Figures 2-4 and S1-S4 (reads aggregate CSVs under F/results, FM/results and results/)
+F=<F> FM=<FM> bash scripts/make_paper_figures.sh [--lead-time]
 
 # Manuscript
 cd paper && latexmk -pdf main.tex && latexmk -pdf supplement.tex
@@ -93,7 +93,7 @@ reports SimCLR GenHPF (root FM). Every other model's rows match the manuscript; 
 
 ## 5. Manuscript map
 
-"F", "V" and "FM" are the data roots. Status **generated** means the committed script writes the
+"F", "V" and "FM" are the data roots. The style shared by every figure is in `pipeline/figstyle.py`. Status **generated** means the committed script writes the
 file the manuscript includes; **manual** means the file was assembled by hand from the named
 source; **no generator** means the script that produced it was not recovered.
 
@@ -111,10 +111,10 @@ source; **no generator** means the script that produced it was not recovered.
 
 | Item | File in `paper/` | Source | Status |
 |---|---|---|---|
-| Fig. S1, enrichment at fixed thresholds | `figs/suppfig_thresholds.pdf` | `pipeline/enrichment_framec.py` outputs (F) | no generator |
-| Fig. S2, enrollment at matched sensitivity | `figs/suppfig_matched.pdf` | `pipeline/enrichment_framec_v2.py` outputs (F) | no generator |
-| Fig. S3, benchmark heat map | `figs/suppfig_fm_benchmark.pdf` | `pipeline/report.py` metrics (FM) | no generator |
-| Fig. S4, censoring convention | `figs/suppfig_censoring.pdf` | `results/fixes3_censoring.csv` | no generator |
+| Fig. S1, censoring convention | `figs/suppfig_censoring.pdf` | `pipeline/fig_supplement.py censoring` (`results/fixes3_censoring.csv`) | generated |
+| Fig. S2, enrichment at fixed thresholds | `figs/suppfig_thresholds.pdf` | `pipeline/fig_supplement.py thresholds` (F: `enrichment_framec_v2.csv`) | generated |
+| Fig. S3, enrollment at matched sensitivity | `figs/suppfig_matched.pdf` | `pipeline/fig_supplement.py matched` (F: `enrichment_framec_v2.csv`) | generated |
+| Fig. S4, benchmark heat map | `figs/suppfig_fm_benchmark.pdf` | `pipeline/fig_supplement.py fm_benchmark` (`results/fixes3_benchmark_metrics.csv`; SimCLR GenHPF rows from FM) | generated |
 | Respiratory and cardiovascular sensitivity | `tables/supp_resp_cv.tex` | `pipeline/resp_measurement_dependence.py`, `pipeline/cardio_phenylephrine_sensitivity.py` (F) | manual |
 | External enrollment | `tables/supp_matched_external.tex` | `pipeline/enrichment_framec_v2.py` outputs (F) | no generator |
 | Suspected infection: enrollment, discrimination | `tables/supp_si_enrich_mgb.tex`, `tables/supp_si_auroc.tex` | split from `scripts/make_tables_framec.py` output | manual |

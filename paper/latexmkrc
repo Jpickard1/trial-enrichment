@@ -1,0 +1,11 @@
+# main.tex and supplement.tex cross-reference each other through xr (\externaldocument).
+# When one needs the other's .aux, compile that file with pdflatex (not latexmk, so the
+# dependency does not recurse).
+add_cus_dep('tex', 'aux', 0, 'makeexternaldocument');
+sub makeexternaldocument {
+    if (!($root_filename eq $_[0])) {
+        system("pdflatex -interaction=nonstopmode \"$_[0]\"");
+        system("pdflatex -interaction=nonstopmode \"$_[0]\"");
+    }
+    return 0;
+}

@@ -85,3 +85,5 @@ paper/build/
 !/results/renal_before_after.csv
 # Figure source data (aggregate; checked against the small-cell rule before committing)
 !/paper/source_data/*.csv
+/paper/main.pdf
+/paper/supplement.pdf

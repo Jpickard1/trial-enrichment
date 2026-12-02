@@ -1,117 +1,144 @@
 \documentclass[journal]{IEEEtran}
 \input{preamble}
 \input{numbers}
-\externaldocument{supplement}
+\externaldocument{supplement}     % Fig. S*, Table S* (compile supplement.tex first)
+
 \begin{document}
 
-% \title{\color{ieeeblue}\textbf{Multi-Horizon Forecasting of Organ-Specific Dysfunction in Intensive Care for Prognostic Enrichment of Sepsis Trials}}
+\title{Forecasting Organ Dysfunction Onset Horizons for Prognostic Enrichment in Sepsis Trials}
 
-\title{\color{ieeeblue}\textbf{Forecasting Organ Dysfunction Onset Horizons for Prognostic Enrichment in Sepsis Trials}}
-
-
-\titlespacing*{\chapter}{0pt}{1ex}{2ex}
-\author{Minh Hieu Nguyen, Joshua Pickard
-\thanks{M. H. Nguyen is with Case Western Reserve University, Cleveland, OH, USA. (e-mail: mxn581@case.edu)}
-\thanks{J. Pickard is with the Broad Institute of MIT and Harvard, Cambridge, MA, USA. (e-mail: jpickard@broadinstitute.org)}
+\author{Minh Hieu Nguyen and Joshua Pickard
 \thanks{This work was supported in part by the Eric and Wendy Schmidt Center at the Broad Institute of MIT and Harvard. M. H. Nguyen was supported by the Broad Summer Research Program.}
-% \thanks{Manuscript submitted  \today.}
+\thanks{M. H. Nguyen is with Case Western Reserve University, Cleveland, OH, USA (e-mail: mxn581@case.edu).}
+\thanks{J. Pickard is with the Broad Institute of MIT and Harvard, Cambridge, MA, USA (e-mail: jpickard@broadinstitute.org).}
 }
 
 \markboth{IEEE Journal of Biomedical and Health Informatics}%
-{Nguyen and Pickard: Multi-Horizon Forecasting of Organ-Specific Dysfunction}
+{Nguyen and Pickard: Forecasting Organ Dysfunction Onset Horizons for Prognostic Enrichment}
 
 \maketitle
 
 % ===========================================================================
-\begin{abstract} 
-Sepsis trials have to screen many intensive care patients to enroll few.
-%
-Being able to enroll patients before an organ fails, rather than after, would make these trials smaller and better targeted, but two challenges stand in the way.
-%
-First, current enrollment criteria, such as a total \SOFA{} score of 2 or more, recognize organ dysfunction only once it is present.
-%
-Second, clinical foundation models, the prevailing general-purpose approach, are costly to train and have rarely been compared with simpler models on the same patients and labels.
-%
-We propose a model that forecasts new dysfunction of each of six organ systems from 6 to 72 hours ahead.
-%
-Our model summarizes routine vital signs, laboratory values and organ support into \nFeatures{} features every six hours, fits one gradient-boosted classifier per organ and horizon, and turns the predicted risk into an enrollment rule.
-%
-It is developed on all adult intensive care unit stays of \nGridPatientsMgb{} patients at Mass General Brigham (MGB), not a sepsis-only cohort, and applied without retraining to \MIMIC{} and \EICU{}. Our model discriminates well at all three sites (mean \AUROC{} \meanMgbSixAuroc{}, \meanMimicSixAuroc{} and \meanEicuSixAuroc{} at 6 hours) and outperforms five foundation models pretrained on the same cohort, though not on every task.
-%
-As an enrollment rule at the development site (MGB), it enrolls \enrBandRenalMgbFold{}-fold fewer stays per renal event than a creatinine-based rule at matched sensitivity; at matched sensitivity the external gain is smaller (3.7-fold at \MIMIC{}, 1.4-fold at \EICU{}), and gains for other organs are smaller and less consistent.
+\begin{abstract}
+Sepsis trials screen many intensive care patients to enroll few. Enrolling patients before an organ fails, rather than after, would make these trials smaller and better targeted, but two obstacles stand in the way. Current enrollment criteria, such as a total \SOFA{} score of 2 or more, recognize organ dysfunction only once it is present, and clinical foundation models, the prevailing general-purpose alternative, are costly to train and have rarely been compared with simpler models on the same patients and labels. We present a model that forecasts new dysfunction of each of six organ systems 6 to 72 hours ahead. It summarizes routine vital signs, laboratory values and organ support into \nFeatures{} features every six hours, fits one gradient-boosted classifier per organ and horizon, and turns the predicted risk into an enrollment rule. The model was developed on all adult intensive care unit stays of \nGridPatientsMgb{} patients at Mass General Brigham (MGB), not a sepsis-only cohort, and applied without retraining to \MIMIC{} and \EICU{}. Mean \AUROC{} at 6 hours was \meanMgbSixAuroc{}, \meanMimicSixAuroc{} and \meanEicuSixAuroc{} at the three sites, higher than that of five foundation models pretrained on the same cohort, though not on every task. As an enrollment rule at MGB, the model enrolled \enrBandRenalMgbFold{}-fold fewer stays per renal event than a creatinine-based rule at matched sensitivity. Externally the gain was smaller (3.7-fold at \MIMIC{} and 1.4-fold at \EICU{}), and gains for other organs were smaller and less consistent.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Sepsis, organ dysfunction, clinical prediction, electronic health records, prognostic enrichment,
-clinical trials, model generalization.
+Clinical prediction, clinical trials, electronic health records, model generalization, organ dysfunction, prognostic enrichment, sepsis.
 \end{IEEEkeywords}
 
 % ===========================================================================
 \section{Introduction}
 \label{sec:intro}
+
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.67\textwidth]{fig1_overview.png}
-  \caption{Overview of \method{}. Top left: at inference, the model uses clinical signals available at enrollment (Day 0) to forecast organ-specific dysfunction through Day 3, within the trial enrollment window and before the outcome event. Top right: development at MGB and external validation at eICU-CRD and MIMIC-IV. Bottom: the trial enrollment pipeline and its two failure modes, missed enrollment of target patients and dilution of the cohort with nontarget patients, which model-based prognostic enrichment aims to reduce.}
+  \includegraphics[width=0.72\textwidth]{fig1_overview.png}
+  \caption{\textbf{Overview.} Top left: at inference, the model uses clinical signals available at enrollment (Day~0) to forecast organ-specific dysfunction through Day~3, within the trial enrollment window and before the outcome event. Top right: development at \MGB{} and external validation at \EICU{} and \MIMIC{}. Bottom: the trial enrollment pipeline and its two failure modes, missed enrollment of target patients and dilution of the cohort with nontarget patients, which model-based prognostic enrichment aims to reduce.}
   \label{fig:pipeline_overview}
 \end{figure*}
 
-\IEEEPARstart{S}{epsis} affected an estimated 48.9 million people and caused 11.0 million deaths worldwide in 2017, and is present in about one in three U.S. hospital deaths~\cite{rhee2017incidence, rudd2020gbd}. Despite substantial investment in randomized controlled trials, therapeutic progress has stalled, in part because both early intervention and efficient trial enrollment require identifying high-risk patients before severe deterioration. Screening usually relies on reactive severity criteria such as the Sequential Organ Failure Assessment (\SOFA{}) score~\cite{vincent1996sofa,singer2016sepsis3}, and by the time a patient meets them, the window to start a targeted therapy or obtain consent has often closed.
+\IEEEPARstart{S}{epsis} affected an estimated 48.9 million people and caused 11.0 million deaths worldwide in 2017, and is present in about one in three U.S. hospital deaths~\cite{rhee2017incidence, rudd2020gbd}. Despite substantial investment in randomized controlled trials, therapeutic progress has stalled, in part because both early intervention and efficient trial enrollment require identifying high-risk patients before severe deterioration. Screening usually relies on reactive severity criteria such as the Sequential Organ Failure Assessment (\SOFA{}) score~\cite{vincent1996sofa,singer2016sepsis3}, and by the time a patient meets them, the window to start a targeted therapy or to obtain consent has often closed.
 
 Sepsis is also heterogeneous in infection source, host response and trajectory, and screens built on global severity scores inherit that heterogeneity. Trials must therefore screen large populations to enroll a small eligible cohort, which raises cost, lengthens studies and dilutes treatment effects. Selecting patients likely to experience the endpoint, termed prognostic enrichment~\cite{temple2010enrichment}, has become a rate-limiting requirement for critical care trials.
 
 Existing sepsis prediction models, including deployed early-warning systems and recent clinical foundation models, mostly predict a single composite risk of sepsis, septic shock or death~\cite{desautels2016insight, reyna2020physionet, adams2022trews, wong2021external}. A trial powered on an organ-specific endpoint, such as acute kidney injury or respiratory failure, needs to know which organ will fail and over what horizon, which a composite score cannot say.
 
-We introduce a bank of models that forecasts new dysfunction of six organ systems (respiratory, cardiovascular, renal, hepatic, coagulation and neurologic) at six-hour resolution over three days (Fig.~\ref{fig:pipeline_overview}). Our contributions are: (1) organ- and horizon-specific forecasts developed at \MGB{} and validated without retraining at \MIMIC{} and \EICU{}~\cite{johnson2023mimiciv,pollard2018eicu}; (2) an evaluation of those forecasts as an enrollment rule, in the units a trial designer uses, against the screening rules a trial would otherwise apply; and (3) a benchmark against five electronic-health-record foundation models pretrained on the same cohort under a shared compute budget and evaluated on identical rows.
+We introduce a bank of models that forecasts new dysfunction of six organ systems (respiratory, cardiovascular, renal, hepatic, coagulation and neurologic) at six-hour resolution over three days (Fig.~\ref{fig:pipeline_overview}). Our contributions are:
+(1) organ- and horizon-specific forecasts developed at \MGB{} and validated without retraining at \MIMIC{} and \EICU{}~\cite{johnson2023mimiciv,pollard2018eicu};
+(2) an evaluation of those forecasts as an enrollment rule, in the units a trial designer uses, against the screening rules a trial would otherwise apply; and
+(3) a benchmark against five electronic health record foundation models pretrained on the same cohort under a shared compute budget and evaluated on identical rows.
 
+% ===========================================================================
 \section{Related Work}
 \label{sec:related}
-\subsection{Early-warning scores and their ceiling}
-\SOFA{} was designed to describe organ dysfunction, not to predict it~\cite{vincent1996sofa}, and Sepsis-3 adopted an acute two-point rise as the operational definition of sepsis~\cite{singer2016sepsis3}. Bedside screens such as \qsofa{}~\cite{seymour2016qsofa}, \news{}~\cite{smith2013news} and \mews{}~\cite{subbe2001mews} likewise turn positive only once physiology has moved, and discriminate deterioration in infected patients only moderately~\cite{churpek2017qsofa,fernando2018qsofa}. Machine-learning models predict sepsis onset, septic shock or mortality from intensive care time series~\cite{desautels2016insight,nemati2018aise,reyna2020physionet}, including in prospective deployment~\cite{adams2022trews}, though deployed proprietary models can underperform their reported accuracy~\cite{wong2021external}. Organ-specific models usually target one organ, such as acute kidney injury~\cite{tomasev2019aki} or circulatory failure~\cite{hyland2020circulatory}, and intensive care foundation models have recently been evaluated on several organ-failure endpoints at once~\cite{icarefm2025}. None of these is evaluated as an enrollment rule against the screening rule a trial would otherwise use.
+
+\subsection{Early-Warning Scores and Their Ceiling}
+\SOFA{} was designed to describe organ dysfunction, not to predict it~\cite{vincent1996sofa}, and Sepsis-3 adopted an acute two-point rise as the operational definition of sepsis~\cite{singer2016sepsis3}. Bedside screens such as \qsofa{}~\cite{seymour2016qsofa}, \news{}~\cite{smith2013news} and \mews{}~\cite{subbe2001mews} likewise turn positive only once physiology has moved, and discriminate deterioration in infected patients only moderately~\cite{churpek2017qsofa,fernando2018qsofa}. Machine learning models predict sepsis onset, septic shock or mortality from intensive care time series~\cite{desautels2016insight,nemati2018aise,reyna2020physionet}, including in prospective deployment~\cite{adams2022trews}, although deployed proprietary models can underperform their reported accuracy~\cite{wong2021external}. Organ-specific models usually target one organ, such as acute kidney injury~\cite{tomasev2019aki} or circulatory failure~\cite{hyland2020circulatory}, and intensive care foundation models have recently been evaluated on several organ-failure endpoints at once~\cite{icarefm2025}. None of these is evaluated as an enrollment rule against the screening rule a trial would otherwise use.
 
 \subsection{Foundation Models for Electronic Health Records}
-Self-supervised models pretrained on tokenized patient timelines are a leading proposal for general-purpose clinical prediction. The five we benchmark, CEHR-BERT~\cite{pang2021cehrbert}, CEHR-GPT~\cite{pang2023cehrgpt}, Delphi-2M~\cite{shmatko2025delphi}, ETHOS~\cite{renc2025ethos} and GenHPF~\cite{hur2024genhpf}, span masked, autoregressive, next-event and text-serialized pretraining.
-
-% Published comparisons usually differ in pretraining cohort, labels and evaluation rows, which confounds representation quality with data and protocol; Section~\ref{sec:cfmbench} removes these differences.
-
+Self-supervised models pretrained on tokenized patient timelines are a leading proposal for general-purpose clinical prediction. The five we benchmark, CEHR-BERT~\cite{pang2021cehrbert}, CEHR-GPT~\cite{pang2023cehrgpt}, Delphi-2M~\cite{shmatko2025delphi}, ETHOS~\cite{renc2025ethos} and GenHPF~\cite{hur2024genhpf}, span masked, autoregressive, next-event and text-serialized pretraining. Published comparisons usually differ in pretraining cohort, labels and evaluation rows, which confounds representation quality with data and protocol; our benchmark (Section~\ref{sec:cfmbench}) removes these differences.
 
 \subsection{Prognostic Enrichment in Critical Care Trials}
-Regulatory guidance distinguishes prognostic enrichment, selecting patients more likely to experience the endpoint, from predictive enrichment, selecting those more likely to respond~\cite{temple2010enrichment,fda2019enrichment}, and both have been proposed for heterogeneous sepsis trials~\cite{stanski2020enrichment}. Organ-specific trials already enroll early in the course of organ failure: within 48 hours of moderate-to-severe hypoxemia in ROSE~\cite{moss2019early}, within 48 hours of sepsis onset with an early creatinine rise in STOP-AKI and REVIVAL~\cite{STOPAKI,REVIVAL}, and within 12 hours of shock onset in VASST~\cite{VASST}. In practice, prognostic enrichment still relies on severity thresholds that select patients whose organ failure is already established. Yang et~al.~\cite{yang2024enrichment} classified vasopressor-dependent septic patients, once, 24 hours after sepsis identification, into three 48-hour trajectories; that model does not identify which organ will fail and is evaluated by discrimination rather than against an alternative screening rule. To our knowledge, no prior work evaluates an organ- and horizon-specific forecast, issued throughout the stay, as a screening rule in the units a trial uses.
+Regulatory guidance distinguishes prognostic enrichment, selecting patients more likely to experience the endpoint, from predictive enrichment, selecting those more likely to respond~\cite{temple2010enrichment,fda2019enrichment}, and both have been proposed for heterogeneous sepsis trials~\cite{stanski2020enrichment}. Organ-specific trials already enroll early in the course of organ failure: within 48 hours of moderate-to-severe hypoxemia in ROSE~\cite{moss2019early}, within 48 hours of sepsis onset with an early creatinine rise in STOP-AKI and REVIVAL~\cite{STOPAKI,REVIVAL}, and within 12 hours of shock onset in VASST~\cite{VASST}. In practice, prognostic enrichment still relies on severity thresholds that select patients whose organ failure is already established. Yang et~al.~\cite{yang2024enrichment} classified vasopressor-dependent septic patients once, 24 hours after sepsis identification, into three 48-hour trajectories; that model does not identify which organ will fail and is evaluated by discrimination rather than against an alternative screening rule. To our knowledge, no prior work evaluates an organ- and horizon-specific forecast, issued throughout the stay, as a screening rule in the units a trial uses.
 
+% ===========================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Data Sources}
+\label{sec:cohort}
+The model was developed on a critical care cohort from the \MGB{} hospital system, extracted from Epic Clarity for 2016--2026. \MIMIC{}~\cite{johnson2023mimiciv} served as the first external validation site and \EICU{}~\cite{pollard2018eicu} as the second. At every site the cohort is all adult ICU stays, not a sepsis-only cohort; suspected infection is analyzed as a subgroup (Section~\ref{sec:res-enrich}). Use of MGB data was approved by the Mass General Brigham Institutional Review Board (protocol [number]) with a waiver of informed consent. \MIMIC{} and \EICU{} were accessed through PhysioNet under credentialed data use agreements. Inclusion criteria, data harmonization and cohort counts are given in the Supplementary Methods (Table~\ref{tab:cohort_flow}), and cohort characteristics in Table~\ref{tab:demographics}.
+
+\subsection{Clinical Target}
+\label{sec:outcomes}
+Six organ systems are scored every 6 hours from the worst value in the preceding 24 hours, following the \SOFA{} component definitions~\cite{vincent1996sofa}: respiratory on the PaO\textsubscript{2}/FiO\textsubscript{2} ratio, coagulation on platelets, hepatic on bilirubin, cardiovascular on mean arterial pressure and vasoactive agents, neurologic on the Glasgow Coma Scale and renal on creatinine. Table~\ref{tab:sofa_dev} lists our deviations from the original scoring: renal is scored on creatinine alone, unmeasured components are left null rather than imputed, PaO\textsubscript{2} is estimated from SpO\textsubscript{2} when no arterial value is available (\paoEstPctMgb{}\% of \MGB{} grid points), and additional vasoactive agents are scored. An organ is labeled dysfunctional when its component score is $\geq 2$, which matches the Surviving Sepsis Campaign organ dysfunction criteria for the renal, hepatic and coagulation systems~\cite{dellinger2013ssc} and the Berlin threshold for the respiratory system~\cite{ranieri2012berlin}. We did not use $\geq 3$, conventional organ failure~\cite{moreno1999maxsofa}, because respiratory scores above 2 require mechanical ventilation and would make the label partly a decision to intubate. The cardiovascular target therefore forecasts initiation of vasoactive support, and vasopressor features are excluded from its inputs.
+
+Each stay $i$ is discretized onto a 6-hour grid $t_0 < t_1 < \dots < t_{K_i}$. With $s_{i,o}(t_k)$ the sub-score of organ $o$ at $t_k$, the target at horizon $h$ is
+\begin{equation}
+  y_{i,o}^{(h)}(t_k) = \mathbb{I}\Big[\max_{t_k < t_j \leq t_k + h} s_{i,o}(t_j) \geq 2\Big].
+  \label{eq:label}
+\end{equation}
+Grid point $t_k$ is at risk for organ $o$ if $s_{i,o}(t_k)$ is observed and below 2 and at least one sub-score is observed in $(t_k, t_k + h]$, so a stay whose organ recovers re-enters the risk set. A respiratory grid point is also excluded if the sub-score over the next three grid points, computed only from data recorded by $t_k$, would already be $\geq 2$, as happens when an arterial PaO\textsubscript{2} ages out of the window and the score falls back to SpO\textsubscript{2}. Windows that extend past discharge are scored on their observed portion (Section~\ref{sec:eval}), and death is not treated as a competing event.
+
+Because this definition requires an observation in the forecast window, we repeated the evaluation on a risk set defined only from data available at $t_k$, labeling windows without recorded dysfunction as negative and censoring windows that contain a death (Table~\ref{tab:supp_riskset}). Mean \AUROC{} changed by at most 0.010 and enrollment folds by $-9$\% to $+12$\%. Counting death as an event lowered mean \AUROC{} by 0.05 to 0.07, because for the laboratory-driven organs deaths without recorded dysfunction number 0.4 to 2.3 times the organ events, and the target becomes a composite of dysfunction or death. Keeping those windows as negatives gave similar results.
+
+\subsection{Model Development}
+\label{sec:features}
+The model is a bank of 72 gradient-boosted classifiers~\cite{ke2017lightgbm}, one per organ and horizon ($6 \times 12$), each estimating $P\big(y_{i,o}^{(h)}(t_k) = 1 \mid \mathbf{x}_i(t_k)\big)$ at every at-risk grid point. Hyperparameters were set to conventional values before model evaluation and were not tuned; all 72 models share one configuration (500 trees, learning rate 0.05, 31 leaves, no depth limit and at least 20 samples per leaf as in the LightGBM defaults, and feature and row subsampling of 0.8), except that the positive-class weight is set to each task's negative-to-positive ratio.
+
+The \nFeatures{} features use only data recorded at or before $t_k$. Each of 21 vital-sign and laboratory measures contributes nine statistics, including whether it has ever been recorded, its last value and the hours since it, its 24-hour change and its change from the first value, and its 24-hour minimum, maximum and mean. The remaining features are the current, previous, 24-hour change and running maximum of each \SOFA{} sub-score, together with the total and the number of organs in dysfunction; nine ventilation and vasopressor features; and age, sex, hours since admission and the cumulative observation count. Missingness is encoded rather than imputed: the recorded indicator and the hours-since feature distinguish a fresh value from one carried forward, and the learner handles missing values natively.
+
+\subsection{Evaluation}
+\label{sec:eval}
+The external sites are a transfer test. Models fitted on all \MGB{} rows are applied unchanged to \MIMIC{} and \EICU{}, with no refitting, feature reselection or use of target-site outcomes, and the isotonic calibration fitted on \MGB{} out-of-fold scores is carried over as it stands. We report \AUROC{}, \AUPRC{} and expected calibration error. Confidence intervals are percentile intervals from a 1,000-replicate subject-level bootstrap, which resamples whole patients because grid points within a stay are not independent; paired comparisons resample the same subjects in both arms, and multiplicity is controlled by the Benjamini--Hochberg procedure within each family of comparisons. Scoring windows that run past discharge on their observed part favors long horizons: requiring the full window lowers mean \AUROC{} at \MGB{} by \censMeanMgbTwentyFour{} at 24 hours and \censMeanMgbSeventyTwo{} at 72 hours (Fig.~\ref{fig:supp_censoring}), so long-horizon estimates are upper bounds.
+
+\subsection{Enrichment Metrics}
+\label{sec:enrich-metrics}
+Screening is evaluated per stay, as a screening workflow operates: a stay is enrolled at the first at-risk grid point whose calibrated risk crosses the threshold, and the enrollment is a true positive, an endpoint event, when $y^{(h)}_{i,o}(t_k)=1$ in \eqref{eq:label} at the enrollment point. Let $\pi$ be the random-time enrollment positive predictive value (PPV), the PPV of enrolling each stay at a randomly chosen at-risk grid point. For a rule with PPV $\mathrm{PPV}$, the event-rate enrichment and the number of stays enrolled to collect $N$ events (enrolled per event, \EPE{}) are
+\begin{equation}
+  E = \frac{\mathrm{PPV}}{\pi}, \qquad \EPE{}(N) = \frac{N}{\mathrm{PPV}},
+  \label{eq:enrichment}
+\end{equation}
+and we report stays enrolled per event, $\EPE{}(1) = 1/\mathrm{PPV}$, throughout. \EPE{} measures cohort dilution, not screening workload: the number of stays that must be monitored to collect $N$ events is about $N/(\pi_{\mathrm{stay}}\,\mathrm{Se})$, with $\pi_{\mathrm{stay}}$ the share of stays with an event and $\mathrm{Se}$ the rule's sensitivity, so a less sensitive rule enrolls fewer stays per event but needs a larger monitored pool.
+
+Comparators are computed on the same stays and 24-hour windows: total \SOFA{}$\,\geq\,$2, \qsofa{}$\,\geq\,$2, and, for each organ, the laboratory band or rule that a trial with that endpoint would screen on. KDIGO is the only consensus trend criterion among the six organs; for the others the comparator is the sub-score band, and the single-measure model (Section~\ref{sec:res-sofa}) includes the 24-hour change. At matched sensitivity, the model's threshold is set to the comparator's stay-level sensitivity on the same stays, so it is not independently prespecified.
+
+\subsection{Foundation Model Benchmark}
+\label{sec:cfmbench}
+Five foundation models, CEHR-BERT~\cite{pang2021cehrbert}, CEHR-GPT~\cite{pang2023cehrgpt}, Delphi-2M~\cite{shmatko2025delphi}, ETHOS~\cite{renc2025ethos} and GenHPF~\cite{hur2024genhpf}, are pretrained without outcome labels on the same \MGB{} cohort as our model under an equal budget of one GPU for 12 hours, and evaluated as frozen linear probes: an embedding is extracted at each prediction time and a standardized logistic regression is fitted on it using the benchmark's subject folds, which are shared with the size-matched model. GenHPF was pretrained with a SimCLR objective rather than its original supervised objective. MEDS-Tab~\cite{oufattole2024medstab}, gradient boosting on automatically tabularized event-stream features, and a bag-of-codes model, a logistic regression on log counts of the diagnosis, drug, ventilation and unit codes recorded before the prediction time, serve as non-deep-learning references.
+
+To bound embedding cost, every model, including a size-matched version of ours, is fitted and scored on one shared subset of grid points drawn as whole subjects, at the 6- and 24-hour horizons. ETHOS, GenHPF and CEHR-BERT receive laboratory and vital-sign values, CEHR-GPT receives event codes without values, and Delphi-2M receives diagnosis codes, sex and age only; no model sees a data source that ours lacks. Foundation-model inputs are cut at the last completed clock hour before $t_k$, because hour-stamped events in the shared stream can carry data recorded after the prediction time. The pretrained backbones and the probes fitted on all \MGB{} rows are applied unchanged to \MIMIC{} and \EICU{}, and codes outside a model's \MGB{} vocabulary are dropped or mapped to its out-of-vocabulary token. Pretraining details are given in the Supplementary Methods.
+
+% ===========================================================================
 \section{Results}
 \label{sec:results}
+The model forecasts organ-specific dysfunction accurately at all three sites (Section~\ref{sec:res-mgb}), and as an enrollment rule it enrolls fewer stays per endpoint event than the rules a trial would otherwise use (Section~\ref{sec:res-enrich}), often a day or more before onset (Section~\ref{sec:res-leadtime}). It outperforms five clinical foundation models under a shared protocol (Section~\ref{sec:res-cfm}), and for the laboratory-driven organs much of its signal is carried by a single measurement (Section~\ref{sec:res-sofa}).
 
-Our model forecasts organ-specific deterioration accurately at all three sites, and used as an enrollment rule it enrolls fewer stays per endpoint event than the rules a trial would otherwise use. We first show that the forecasts are accurate and transfer without retraining (Section~\ref{sec:res-mgb}). We then evaluate them as an enrollment rule (Section~\ref{sec:res-enrich}) and measure how far ahead of onset they flag patients (Section~\ref{sec:res-leadtime}). Finally, we compare \method{} with five clinical foundation models under a shared protocol (Section~\ref{sec:res-cfm}) and examine which inputs carry its predictions (Section~\ref{sec:res-sofa}).
-
-
-\subsection{Accurate Forecasts That Transfer Across Sites}
+\subsection{Forecasts Are Accurate and Transfer Across Sites}
 \label{sec:res-mgb}
-\label{sec:res-transfer}
-Mean \AUROC{} across the six organ systems, against the target of Eq.~\eqref{eq:label}, is \meanMgbSixAuroc{} at \MGB{} at the 6-hour horizon, falling to \meanMgbTwentyFourAuroc{} at 24 hours and \meanMgbSeventyTwoAuroc{} at 72 hours (Fig.~\ref{fig:disc_cal}a). Applied to \MIMIC{} and \EICU{} without retraining, the same models reach \meanMimicSixAuroc{} and \meanEicuSixAuroc{} at 6 hours, and the shape of the horizon curve and the rank order of organs are preserved: the model is weaker elsewhere, not differently wrong.
-
-The spread across organs is wider than across horizons. Renal, coagulation and hepatic prediction, each scored on a scheduled laboratory value, reach \renalMgbSixAuroc{}, \coagMgbSixAuroc{} and \hepMgbSixAuroc{} at 6 hours at \MGB{} and lose little by 72 hours; cardiovascular and neurologic prediction start lower (\cvMgbSixAuroc{} and \neuroMgbSixAuroc{}) and decline faster, and respiratory prediction is the weakest (\respMgbSixAuroc{}). It is not inflated by SpO\textsubscript{2}-based imputation (Table~\ref{tab:supp_resp_cv}a). The median 24-hour \AUPRC{} is \auprcLiftMgb{}, \auprcLiftMimic{} and \auprcLiftEicu{} times the prevalence at the three sites. Cardiovascular events scored on phenylephrine alone, which include brief procedural infusions, are harder to forecast (Table~\ref{tab:supp_resp_cv}b). The external loss (median \gapMedianMimic{} at \MIMIC{} and \gapMedianEicu{} at \EICU{}) is smallest for the laboratory-driven targets, and even the lowest external cells, respiratory at both sites (\aurocMinMimic{} and \aurocMinEicu{}), are well above chance.
+Mean \AUROC{} across the six organ systems, against the target in \eqref{eq:label}, is \meanMgbSixAuroc{} at \MGB{} at the 6-hour horizon, falling to \meanMgbTwentyFourAuroc{} at 24 hours and \meanMgbSeventyTwoAuroc{} at 72 hours (Fig.~\ref{fig:disc_cal}a). Applied to \MIMIC{} and \EICU{} without retraining, the same models reach \meanMimicSixAuroc{} and \meanEicuSixAuroc{} at 6 hours, and the shape of the horizon curve and the rank order of organs are preserved: the model is weaker at the external sites, but not differently wrong.
 
 \begin{figure*}[!t]
 \centering
-\figgraphic{0.9\textwidth}{discrimination_calibration.png}
-\caption{\textbf{Discrimination and calibration at the development and external sites.} (a) \AUROC{} against forecast horizon, 6 to 72 hours, with 95\% subject-level bootstrap bands. (b) Observed 24-hour event rate against calibrated risk in tenths of the probability scale; bins with fewer than 50 grid points are omitted, and the dashed diagonal is perfect calibration. \MGB{} estimates are out-of-fold with cross-fitted isotonic calibration; \MIMIC{} and \EICU{} apply the same models and the \MGB{} calibrator unchanged. Site is shown by color, line style and marker together.}
+\includegraphics[width=\textwidth]{discrimination_calibration}
+\caption{\textbf{Discrimination and calibration at the development and external sites.} (a) \AUROC{} against forecast horizon, 6 to 72 hours, with 95\% subject-level bootstrap bands. (b) Observed 24-hour event rate against calibrated risk in tenths of the probability scale; bins with fewer than 50 grid points are omitted, and the dashed diagonal is perfect calibration. \MGB{} estimates are out-of-fold with cross-fitted isotonic calibration; \MIMIC{} and \EICU{} apply the same models and the \MGB{} calibrator unchanged.}
 \label{fig:disc_cal}
 \end{figure*}
 
-Calibration matters because an enrollment rule thresholds a probability (Fig.~\ref{fig:disc_cal}b). At \MGB{} the expected calibration error is at most \eceMgbMax{}. Carried unchanged to the external sites, the calibration holds for the laboratory-driven targets (at most \eceLabTransMax{}) but over-predicts cardiovascular risk at both sites and neurologic risk at \EICU{}, and under-predicts respiratory risk; a calibrator cross-fitted on target-site outcomes removes the error (at most \eceRefitMax{}) without changing \AUROC{}.
+The spread across organs is wider than across horizons. Renal, coagulation and hepatic prediction, each scored on a scheduled laboratory value, reach \renalMgbSixAuroc{}, \coagMgbSixAuroc{} and \hepMgbSixAuroc{} at 6 hours at \MGB{} and lose little by 72 hours. Cardiovascular and neurologic prediction start lower (\cvMgbSixAuroc{} and \neuroMgbSixAuroc{}) and decline faster, and respiratory prediction is the weakest (\respMgbSixAuroc{}); it is not inflated by SpO\textsubscript{2}-based imputation (Table~\ref{tab:supp_resp_cv}a). Cardiovascular events scored on phenylephrine alone, which include brief procedural infusions, are harder to forecast (Table~\ref{tab:supp_resp_cv}b). The median 24-hour \AUPRC{} is \auprcLiftMgb{}, \auprcLiftMimic{} and \auprcLiftEicu{} times the prevalence at the three sites. The external loss (median \gapMedianMimic{} at \MIMIC{} and \gapMedianEicu{} at \EICU{}) is smallest for the laboratory-driven targets, and even the lowest external cells, respiratory at both sites (\aurocMinMimic{} and \aurocMinEicu{}), are well above chance.
 
-\raggedbottom
+Calibration matters because an enrollment rule thresholds a probability (Fig.~\ref{fig:disc_cal}b). At \MGB{} the expected calibration error is at most \eceMgbMax{}. Carried unchanged to the external sites, the calibration holds for the laboratory-driven targets (at most \eceLabTransMax{}) but overpredicts cardiovascular risk at both sites and neurologic risk at \EICU{}, and underpredicts respiratory risk. A calibrator cross-fitted on target-site outcomes removes the error (at most \eceRefitMax{}) without changing \AUROC{}.
 
-\subsection{Our Model Reduces Enrollment Burden and Cohort Dilution}
+\subsection{The Model Reduces Enrollment Burden and Cohort Dilution}
 \label{sec:res-enrich}
-Used as an enrollment rule, \method{} enrolls fewer stays per endpoint event than the rules a trial would otherwise use (Figs.~\ref{fig:supp_thresholds} and~\ref{fig:supp_matched}). For renal enrollment at \MGB{}, enrolling at $P > 0.5$ reaches \thrPfiveRenalMgbPrec{}\% precision at \thrPfiveRenalMgbRec{}\% sensitivity, so 1.6 stays are enrolled per renal event (about \thrPfiveRenalMgbNnsK{} to collect 1,000 events), against \enrCmpBandRenalMgbNns{} under a creatinine band and \enrCmpSofaRenalMgbNns{} under total \SOFA{}$\geq$2.
+Used as an enrollment rule, the model enrolls fewer stays per endpoint event than the rules a trial would otherwise use (Figs.~\ref{fig:supp_thresholds} and~\ref{fig:supp_matched}). For renal enrollment at \MGB{}, enrolling at $P > 0.5$ reaches \thrPfiveRenalMgbPrec{}\% precision at \thrPfiveRenalMgbRec{}\% sensitivity, so 1.6 stays are enrolled per renal event (about \thrPfiveRenalMgbNnsK{} to collect 1,000 events), against \enrCmpBandRenalMgbNns{} under a creatinine band and \enrCmpSofaRenalMgbNns{} under total \SOFA{}$\,\geq\,$2.
 
-At matched sensitivity, renal enrollment at \MGB{} needs \enrSofaRenalMgbNns{} stays enrolled per event instead of \enrCmpSofaRenalMgbNns{} under total \SOFA{}$\geq$2, a \enrSofaRenalMgbFold{}-fold reduction. Total \SOFA{}$\geq$2 is a weak comparator for this target, however: its precision (\enrCmpSofaRenalMgbPrec{}\%) is no better than enrolling every stay at its first at-risk grid point (\piFirstRenalMgb{}\%). The informative comparison is with the organ-specific rule a trial would actually use, and there the gain is smaller but persists. For renal enrollment it is \enrBandRenalMgbFold{}-fold against a creatinine band of 1.2--1.9\,mg/dL (\enrBandRenalMgbNns{} against \enrCmpBandRenalMgbNns{} stays enrolled per event) and \enrKdigoRenalMgbFold{}-fold against a KDIGO creatinine rise, and most of it is available from creatinine alone: a logistic regression on creatinine and its trend reaches \enrLabBandRenalMgbFold{}-fold. Against their own laboratory bands, coagulation and hepatic enrollment gain about two-fold (\enrBandCoagMgbFoldFine{} and \enrBandHepMgbFoldFine{}). For neurologic and cardiovascular enrollment, which have no single defining laboratory value, the gain comes from the multivariable model: \enrBandNeuroMgbFold{}-fold against a Glasgow Coma Scale of 13--14, though at \enrBandNeuroMgbRecPct{}\% sensitivity, where a single-measure score reaches only \enrLabBandNeuroMgbFold{}-fold.
+At matched sensitivity, renal enrollment at \MGB{} needs \enrSofaRenalMgbNns{} stays enrolled per event instead of \enrCmpSofaRenalMgbNns{} under total \SOFA{}$\,\geq\,$2, a \enrSofaRenalMgbFold{}-fold reduction. Total \SOFA{}$\,\geq\,$2 is a weak comparator for this target, however: its precision (\enrCmpSofaRenalMgbPrec{}\%) is no better than enrolling every stay at its first at-risk grid point (\piFirstRenalMgb{}\%). The informative comparison is with the organ-specific rule a trial would actually use, and there the gain is smaller but persists. For renal enrollment it is \enrBandRenalMgbFold{}-fold against a creatinine band of 1.2--1.9\,mg/dL (\enrBandRenalMgbNns{} against \enrCmpBandRenalMgbNns{} stays enrolled per event) and \enrKdigoRenalMgbFold{}-fold against a KDIGO creatinine rise, and most of it is available from creatinine alone: a logistic regression on creatinine and its trend reaches \enrLabBandRenalMgbFold{}-fold. Against their own laboratory bands, coagulation and hepatic enrollment gain about two-fold (\enrBandCoagMgbFoldFine{} and \enrBandHepMgbFoldFine{}). For neurologic and cardiovascular enrollment, which have no single defining laboratory value, the gain comes from the multivariable model: \enrBandNeuroMgbFold{}-fold against a Glasgow Coma Scale of 13--14, although at \enrBandNeuroMgbRecPct{}\% sensitivity, where a single-measure score reaches only \enrLabBandNeuroMgbFold{}-fold.
 
-Carried unchanged from \MGB{}, the renal threshold matched to the creatinine band keeps a 5.4-fold gain at \MIMIC{} and 4.2-fold at \EICU{}, at sensitivity 0.40 and 0.38 against the band's 0.52 and 0.54 (Table~\ref{tab:fc_enrich_matched_ext}). Coagulation and hepatic thresholds keep about two-fold gains against their bands with 7 to 14 points less sensitivity. At sensitivity matched on site, however, the external coagulation and hepatic gains largely disappear (0.70- and 0.97-fold at \MIMIC{}, 1.12- and 1.29-fold at \EICU{}) and the renal gain falls to 3.74- and 1.38-fold, so the two-fold gains hold only at the carried threshold, at lower sensitivity. Neurologic thresholds transport poorly (the band threshold reaches 0.07 sensitivity at \MIMIC{}, against the band's 0.42), as does the cardiovascular threshold matched to qSOFA (0.19 against 0.49), consistent with their calibration drift (Fig.~\ref{fig:disc_cal}b), so these organs need a threshold set on local data. At \MGB{}, choosing the threshold on a random half of the patients and evaluating on the other half changes each fold by $-2.5$\% to $+1.4$\%.
+Carried unchanged from \MGB{}, the renal threshold matched to the creatinine band keeps a 5.4-fold gain at \MIMIC{} and 4.2-fold at \EICU{}, at sensitivity 0.40 and 0.38 against the band's 0.52 and 0.54 (Table~\ref{tab:fc_enrich_matched_ext}). Coagulation and hepatic thresholds keep about two-fold gains against their bands with 7 to 14 points less sensitivity. At sensitivity matched on site, however, the external coagulation and hepatic gains largely disappear (0.70- and 0.97-fold at \MIMIC{}, 1.12- and 1.29-fold at \EICU{}) and the renal gain falls to 3.74- and 1.38-fold, so the two-fold gains hold only at the carried threshold, at lower sensitivity. Neurologic thresholds transport poorly (the band-matched threshold reaches 0.07 sensitivity at \MIMIC{}, against the band's 0.42), as does the cardiovascular threshold matched to \qsofa{} (0.19 against 0.49), consistent with their calibration drift (Fig.~\ref{fig:disc_cal}b), so these organs need a threshold set on local data. At \MGB{}, choosing the threshold on a random half of the patients and evaluating on the other half changes each fold by $-2.5$\% to $+1.4$\%.
 
-\raggedbottom
-The cohort is all adult ICU stays, not only patients with sepsis. Restricting to grid points with suspected infection (a body-fluid culture and an antibiotic in the Sepsis-3 pairing window both on record), the population a sepsis trial would screen, leaves laboratory-driven discrimination at \MGB{} unchanged at 6 hours (renal 0.978, hepatic 0.962 and coagulation 0.965, against 0.978, 0.958 and 0.961 on all grid points) but lowers it for cardiovascular (0.849 against 0.904), neurologic (0.873 against 0.907) and respiratory prediction (0.727 against 0.763), with the same pattern at \MIMIC{} (Table~\ref{tab:fc_si_auroc}). The enrollment gains against the organ bands persist in this subgroup (Table~\ref{tab:fc_enrich_si_mgb}): \enrSiBandRenalMgbFold{}-fold for renal, 3.2-fold for neurologic, 2.2- and 2.1-fold for hepatic and coagulation, 1.6-fold for cardiovascular and 1.1-fold for respiratory enrollment. \EICU{} is omitted because its microbiology table is populated for too few stays.
+The cohort is all adult ICU stays, not only patients with sepsis. Restricting to grid points with suspected infection (a body-fluid culture and an antibiotic both on record within the Sepsis-3 pairing window), the population a sepsis trial would screen, leaves laboratory-driven discrimination at \MGB{} unchanged at 6 hours (renal 0.978, hepatic 0.962 and coagulation 0.965, against 0.978, 0.958 and 0.961 on all grid points) but lowers it for cardiovascular (0.849 against 0.904), neurologic (0.873 against 0.907) and respiratory prediction (0.727 against 0.763), with the same pattern at \MIMIC{} (Table~\ref{tab:fc_si_auroc}). The enrollment gains against the organ bands persist in this subgroup (Table~\ref{tab:fc_enrich_si_mgb}): \enrSiBandRenalMgbFold{}-fold for renal, 3.2-fold for neurologic, 2.2- and 2.1-fold for hepatic and coagulation, 1.6-fold for cardiovascular and 1.1-fold for respiratory enrollment. \EICU{} is omitted because its microbiology table is populated for too few stays.
 
 \subsection{Most Laboratory-Driven Cases Are Flagged a Day Ahead}
 \label{sec:res-leadtime}
@@ -119,220 +146,61 @@ An enrollment rule is useful only if it flags patients early enough to screen an
 
 \begin{figure*}[!t]
 \centering
-\figgraphic{0.95\textwidth}{figs/lead_time.png}
-\caption{\textbf{How early \method{} identifies the stays that go on to organ dysfunction.} (a) Discrimination at \MGB{} by time before onset: \AUROC{} of the score at the grid point 6 to 72 hours before a stay's first onset (eventual cases) against every at-risk grid point of stays whose sub-score never reaches 2, for the 6-, 24- and 72-hour models. Shading, 95\% subject-level bootstrap interval; dashed line, \AUROC{} $=0.80$. (b) Early warning at 90\% stay-level specificity, that is, one in ten never-failing stays is ever flagged, with the threshold set on each site's own never-failing stays, so that lead time is compared at equal specificity; \MGB{} thresholds carried to the external sites reach 83 to 99\% specificity (Table~\ref{tab:supp_leadtime_mgbthr}): share of eventual cases first flagged at least 24 hours before onset, among cases observed for at least 24 hours before onset, for each horizon model. Lead time is resolved to the 6-hour grid.}
+\includegraphics[width=\textwidth]{lead_time}
+\caption{\textbf{How early the model identifies stays that go on to organ dysfunction.} (a) Discrimination at \MGB{} by time before onset: \AUROC{} of the score at the grid point 6 to 72 hours before a stay's first onset (eventual cases) against every at-risk grid point of stays whose sub-score never reaches 2, for the 6-, 24- and 72-hour models. Shading, 95\% subject-level bootstrap interval; dashed line, \AUROC{}$\,=\,$0.80. (b) Share of eventual cases first flagged at least 24 hours before onset, among cases observed for at least 24 hours before onset, for each horizon model, at 90\% stay-level specificity (one in ten never-failing stays is ever flagged). Thresholds are set on each site's own never-failing stays, so lead time is compared at equal specificity; \MGB{} thresholds carried to the external sites reach 83\% to 99\% specificity (Table~\ref{tab:supp_leadtime_mgbthr}). Lead time is resolved to the 6-hour grid.}
 \label{fig:leadtime}
 \end{figure*}
 
 Lead time also depends on the operating point. On the 24-hour task at the \SOFA{}-matched threshold, \leadWithinTwentyFourPct{}\% of correctly flagged stays at \MGB{} fail within the next 6-hour bin; on the 72-hour task \leadBeyondSeventyTwoPct{}\% fail later and \leadDaySeventyTwoPct{}\% a day or more later.
 
-
 \subsection{Engineered Features Outperform Foundation Models}
 \label{sec:res-cfm}
-Our model has a higher mean \AUROC{} than every foundation model at all three sites (Fig.~\ref{fig:supp_fm}, Fig.~\ref{fig:cfm}, Table~\ref{tab:fc_cfm_paired}). Against the strongest, ETHOS, our size-matched model leads at 6 hours by \pdEthosMeanMgbSix{} at \MGB{} (95\% CI \pdEthosMeanMgbSixLo{}--\pdEthosMeanMgbSixHi{}), \pdEthosMeanMimicSix{} at \MIMIC{} and \pdEthosMeanEicuSix{} at \EICU{}. It is significantly better in 160 of the 180 paired comparisons with a foundation model and significantly worse in 7; our full-grid model, not a like-for-like comparator, is better in all \nFullgridSig{}. Against the five foundation models, the size-matched model has the highest \AUROC{} (unrounded) on 9 of \nTasksPerSite{} tasks at \MGB{}, all 12 at \MIMIC{} and 8 at \EICU{}. The exceptions are respiratory prediction at 24 hours at \MGB{} (GenHPF 0.711 and ETHOS 0.703, against 0.701) and cardiovascular and neurologic prediction, where ETHOS is better at \MGB{} at 24 hours and at \EICU{} at both horizons (GenHPF also on cardiovascular at \EICU{}). Counting MEDS-Tab and the two logistic-regression references as well, it is highest on 5, 7 and 2 tasks: the single-measure model is better on renal prediction at 6 hours at all three sites (0.968 against 0.964 at \MGB{}), and MEDS-Tab on most external hepatic and coagulation tasks. These results follow the clock-hour cut of Section~\ref{sec:cfmbench}, which lowered ETHOS's mean \AUROC{} at \MGB{} at 6 hours from \benchEthoshlMeanMgbSixAuroc{} to \benchEthosMeanMgbSixAuroc{}; the same cut changes \method{} by at most \floorhrAsymMax{}.
-
-The closest competitor is MEDS-Tab~\cite{oufattole2024medstab}, a gradient-boosted model on automatically aggregated features, which \method{} leads by \pdMedstabMeanMgbSix{} at \MGB{} and \pdMedstabMeanMimicSix{} at \MIMIC{} and matches at \EICU{}. Under the same linear head as the foundation models, the engineered features still exceed ETHOS by \pdRepMeanMgbSix{} at \MGB{} at 6 hours, and the boosted classifier adds \pdHeadMeanMgbSix{}, so the development-site advantage comes mostly from the representation; at \EICU{} it comes from the classifier.
+The model has a higher mean \AUROC{} than every foundation model at all three sites (Fig.~\ref{fig:cfm}, Fig.~\ref{fig:supp_fm} and Table~\ref{tab:fc_cfm_paired}). Against the strongest, ETHOS, our size-matched model leads at 6 hours by \pdEthosMeanMgbSix{} at \MGB{} (95\% CI \pdEthosMeanMgbSixLo{}--\pdEthosMeanMgbSixHi{}), \pdEthosMeanMimicSix{} at \MIMIC{} and \pdEthosMeanEicuSix{} at \EICU{}. It is significantly better in 160 of the 180 paired comparisons with a foundation model and significantly worse in 7; our full-grid model, which is not a like-for-like comparator, is better in all \nFullgridSig{}. Among the five foundation models and ours, the size-matched model has the highest unrounded \AUROC{} on 9 of \nTasksPerSite{} tasks at \MGB{}, all 12 at \MIMIC{} and 8 at \EICU{}. The exceptions are respiratory prediction at 24 hours at \MGB{} (GenHPF 0.711 and ETHOS 0.703, against 0.701) and cardiovascular and neurologic prediction, where ETHOS is better at \MGB{} at 24 hours and at \EICU{} at both horizons (GenHPF also on cardiovascular prediction at \EICU{}). When MEDS-Tab and the two logistic-regression references are also counted, it is highest on 5, 7 and 2 tasks: the single-measure model is better on renal prediction at 6 hours at all three sites (0.968 against 0.964 at \MGB{}), and MEDS-Tab on most external hepatic and coagulation tasks. These results use the clock-hour cut of Section~\ref{sec:cfmbench}, which lowered the mean \AUROC{} of ETHOS at \MGB{} at 6 hours from \benchEthoshlMeanMgbSixAuroc{} to \benchEthosMeanMgbSixAuroc{}; the same cut changes our model by at most \floorhrAsymMax{}.
 
 \begin{figure}[!t]
 \centering
-\figgraphic{0.87\columnwidth}{cfm_benchmark.pdf}
-\caption{\textbf{Per-task comparison with the benchmarked models at \MGB{}.} Paired difference in \AUROC{}, \method{} minus each comparator, for every organ $\times$ horizon task, with 95\% intervals from a paired subject-level bootstrap (1,000 replicates, the same resampled subjects in both arms). Points to the right of the zero line favor \method{}. Horizon is carried by color and marker shape together. $^\dagger$Non-deep-learning reference floors (MEDS-Tab~\cite{oufattole2024medstab} and bag-of-codes logistic regression), below the rule.}
+\includegraphics[width=\columnwidth]{cfm_benchmark}
+\caption{\textbf{Per-task comparison with the benchmarked models at \MGB{}.} Paired difference in \AUROC{}, our model minus each comparator, for every organ $\times$ horizon task, with 95\% intervals from a paired subject-level bootstrap (1,000 replicates, the same resampled subjects in both arms). Points right of zero favor our model. $^\dagger$Non-deep-learning references (MEDS-Tab~\cite{oufattole2024medstab} and bag-of-codes logistic regression), below the rule.}
 \label{fig:cfm}
 \end{figure}
 
+The closest competitor is MEDS-Tab~\cite{oufattole2024medstab}, a gradient-boosted model on automatically aggregated features, which our model leads by \pdMedstabMeanMgbSix{} at \MGB{} and \pdMedstabMeanMimicSix{} at \MIMIC{} and matches at \EICU{}. Under the same linear head as the foundation models, the engineered features still exceed ETHOS by \pdRepMeanMgbSix{} at \MGB{} at 6 hours, and the boosted classifier adds \pdHeadMeanMgbSix{}, so the development-site advantage comes mostly from the representation; at \EICU{} it comes from the classifier.
 
-\subsection{\SOFA{}-Derived Features and Single Laboratory Values}
+\subsection{SOFA-Derived Features and Single Laboratory Values}
 \label{sec:res-sofa}
-Because the labels are thresholded \SOFA{} sub-scores, the model could read back a contemporaneous component instead of forecasting. Removing all \nSofaCols{} \SOFA{}-derived features changes \AUROC{} by a median of \sofaAblMedian{} and at most \sofaAblMax{} across \nSofaAblCells{} cells (Table~\ref{tab:supp_sofa_ablation}). A stricter test is a logistic regression on each organ's defining measure alone (last value, 24-hour change, recency and a measured indicator), fitted on the same rows and folds (Table~\ref{tab:fc_lab_baseline}). Our model is significantly better in all \nLabSig{} of \nLabCells{} cells, but on renal, hepatic and coagulation prediction the other \nOtherCols{} features add only \labOrgansGainMgbMin{} to \labOrgansGainMgbMax{} \AUROC{} at \MGB{} (\labOrgansGainExtMin{} to \labOrgansGainExtMax{} externally); on renal prediction at 6 hours the single measure reaches \labRenalMgbSixAuroc{} against \renalMgbSixAuroc{}. On cardiovascular, neurologic and respiratory prediction they add \labGainMgbMin{} to \labGainMgbMax{} (\labGainExtMin{} to \labGainExtMax{} externally). For the laboratory-driven targets, \method{}'s value is therefore screening yield against a rule rather than signal a clinician could not see; on the other three, the multivariable model is needed.
+Because the labels are thresholded \SOFA{} sub-scores, the model could read back a contemporaneous component instead of forecasting. Removing all \nSofaCols{} \SOFA{}-derived features changes \AUROC{} by a median of \sofaAblMedian{} and at most \sofaAblMax{} across \nSofaAblCells{} cells (Table~\ref{tab:supp_sofa_ablation}). A stricter test is a logistic regression on each organ's defining measure alone (last value, 24-hour change, recency and a measured indicator), fitted on the same rows and folds (Table~\ref{tab:fc_lab_baseline}). Our model is significantly better in all \nLabSig{} of \nLabCells{} cells, but on renal, hepatic and coagulation prediction the other \nOtherCols{} features add only \labOrgansGainMgbMin{} to \labOrgansGainMgbMax{} \AUROC{} at \MGB{} (\labOrgansGainExtMin{} to \labOrgansGainExtMax{} externally); on renal prediction at 6 hours the single measure reaches \labRenalMgbSixAuroc{} against \renalMgbSixAuroc{}. On cardiovascular, neurologic and respiratory prediction they add \labGainMgbMin{} to \labGainMgbMax{} (\labGainExtMin{} to \labGainExtMax{} externally). For the laboratory-driven targets, the model's value is therefore screening yield against a rule rather than signal a clinician could not see; for the other three, the multivariable model is needed.
 
-\section{Methodology}
-\label{sec:methods}
-
-\subsection{Data Sources}
-\label{sec:cohort}
-Our model was developed on a critical care cohort from the \MGB{} hospital system, extracted from Epic Clarity for 2016--2026. \mimic{}~\cite{johnson2023mimiciv} served as the first external validation site. \eicu{}~\cite{pollard2018eicu} served as the second. At every site the cohort is all adult ICU stays, not a sepsis-only cohort; suspected infection is analyzed as a subgroup (Section~\ref{sec:res-enrich}). Use of MGB data was approved by the Mass General Brigham Institutional Review Board (protocol [number]) with a waiver of informed consent. MIMIC-IV and eICU-CRD were accessed through PhysioNet under credentialed data use agreements. Inclusion criteria, data harmonization and cohort counts are given in the Supplementary Methods (Table~\ref{tab:cohort_flow}), and cohort characteristics in Table~\ref{tab:demographics}.
-
-\subsection{Clinical Target}
-\label{sec:outcomes}
-Six organ systems are scored every 6 hours from the worst value in the preceding 24 hours, following the \sofa{} component definitions~\cite{vincent1996sofa}: respiratory on the PaO\textsubscript{2}/FiO\textsubscript{2} ratio, coagulation on platelets, hepatic on bilirubin, cardiovascular on mean arterial pressure and vasoactive agents, neurologic on the Glasgow Coma Scale and renal on creatinine. Table~\ref{tab:sofa_dev} lists our deviations from the original scoring: renal is scored on creatinine alone, unmeasured components are left null rather than imputed, PaO\textsubscript{2} is estimated from SpO\textsubscript{2} when no arterial value is available (\paoEstPctMgb{}\% of \mgb{} grid points), and additional vasoactive agents are scored. An organ is labeled dysfunctional when its component score is $\geq 2$, which matches the Surviving Sepsis Campaign organ dysfunction criteria for the renal, hepatic and coagulation systems~\cite{dellinger2013ssc} and the Berlin threshold for the respiratory system~\cite{ranieri2012berlin}. We did not use $\geq 3$, conventional organ failure~\cite{moreno1999maxsofa}, because respiratory scores above 2 require mechanical ventilation and would make the label partly a decision to intubate. The cardiovascular target therefore forecasts initiation of vasoactive support, and vasopressor features are excluded from its inputs.
-
-Each stay $i$ is discretized onto a 6-hour grid $t_0 < t_1 < \dots < t_{K_i}$. With $s_{i,o}(t_k)$ the sub-score of organ $o$ at $t_k$, the target at horizon $h$ is
-\begin{equation}
-  y_{i,o}^{(h)}(t_k) = \mathbb{I}\Big[\max_{t_k < t_j \leq t_k + h} s_{i,o}(t_j) \geq 2\Big].
-  \label{eq:label}
-\end{equation}
-Grid point $t_k$ is at risk for organ $o$ if $s_{i,o}(t_k)$ is observed and below 2 and at least one sub-score is observed in $(t_k, t_k + h]$, so a stay whose organ recovers re-enters the risk set. A respiratory grid point is also excluded if the sub-score over the next three grid points, computed only from data recorded by $t_k$, would already be $\geq 2$, as happens when an arterial PaO\textsubscript{2} ages out of the window and the score falls back to SpO\textsubscript{2}. Windows extending past discharge are scored on their observed portion (Section~\ref{sec:eval}), and death is not treated as a competing event. Because this definition requires an observation in the forecast window, we repeated the evaluation on a risk set defined only from data available at $t_k$, labelling windows without recorded dysfunction as negative and censoring windows that contain a death (Table~\ref{tab:supp_riskset}). Mean \AUROC{} changed by at most 0.010 and enrollment folds by $-9$\% to $+12$\%. Counting death as an event lowered mean \AUROC{} by 0.05 to 0.07, because for the laboratory-driven organs deaths without recorded dysfunction number 0.4 to 2.3 times the organ events and the target becomes a composite of dysfunction or death. Keeping those windows as negatives gave similar results.
-
-\subsection{Model Development}
-\label{sec:features}
-Our model is a bank of 72 gradient-boosted classifiers~\cite{ke2017lightgbm}, one per organ and horizon ($6 \times 12$), each estimating $P\big(y_{i,o}^{(h)}(t_k) = 1 \mid \mathbf{x}_i(t_k)\big)$ at every at-risk grid point.  Hyperparameters were set to conventional values before model evaluation and were not tuned; the same configuration is used for all 72 models (500 trees, learning rate 0.05, 31 leaves, no depth limit and at least 20 samples per leaf as in the LightGBM defaults, feature and row subsampling 0.8), except that the positive-class weight is set to each task's negative-to-positive ratio.
-The \nFeatures{} features use only data recorded at or before $t_k$. Each of 21 vital-sign and laboratory measures contributes nine statistics, including whether it has ever been recorded, its last value and the hours since it, its 24-hour change and its change from the first value, and its 24-hour minimum, maximum and mean. The remaining features are the current, previous, 24-hour change and running maximum of each \sofa{} sub-score with the total and the number of organs in dysfunction, nine ventilation and vasopressor features, and age, sex, hours since admission and the cumulative observation count. Missingness is encoded rather than imputed: the recorded indicator and the hours-since feature distinguish a fresh value from one carried forward, and the learner handles missing values natively.
-
-\subsection{Evaluation}
-\label{sec:eval}
-The external sites are a transfer test. Models fitted on all \mgb{} rows are applied unchanged to \mimic{} and \eicu{}, with no refitting, feature reselection or use of target-site outcomes; the isotonic calibration fitted on \mgb{} out-of-fold scores is carried over as it stands. We report \auroc{}, \auprc{} and calibration error. Confidence intervals are percentile intervals from a 1,000-replicate subject-level bootstrap, which resamples whole patients because grid points within a stay are not independent; paired comparisons resample the same subjects in both arms, and multiplicity is controlled by the Benjamini-Hochberg procedure within each comparison family. Scoring windows that run past discharge on their observed part favors long horizons: requiring the full window lowers mean \AUROC{} at \MGB{} by \censMeanMgbTwentyFour{} at 24 hours and \censMeanMgbSeventyTwo{} at 72 hours (Fig.~\ref{fig:supp_censoring}), so long-horizon estimates are upper bounds.
-
-\subsection{Enrichment Metrics}
-Screening is evaluated per stay, as a screening workflow operates: a stay is enrolled at the first at-risk grid point whose calibrated risk crosses the threshold, and the enrollment is a true positive, an endpoint event, when $y^{(h)}_{i,o}(t_k)=1$ (Eq.~\ref{eq:label}) at the enrollment point. Let $\pi$ be the random-time enrollment PPV, the PPV of enrolling each stay at a randomly chosen at-risk grid point. For a rule with positive predictive value $\mathrm{PPV}$, the event-rate enrichment and the number of stays enrolled to collect $N$ events (enrolled per event, \EPE{}) are
-\begin{equation}
-  E = \frac{\mathrm{PPV}}{\pi}, \qquad \EPE{}(N) = \frac{N}{\mathrm{PPV}},
-  \label{eq:enrichment}
-\end{equation}
-reported throughout as stays enrolled per event, $\EPE{}(1) = 1/\mathrm{PPV}$. \EPE{} measures cohort dilution, not screening workload: the number of stays that must be monitored to collect $N$ events is about $N/(\pi_{\mathrm{stay}}\,\mathrm{Se})$, with $\pi_{\mathrm{stay}}$ the share of stays with an event and Se the rule's sensitivity, so a less sensitive rule enrolls fewer stays per event but needs a larger monitored pool. Comparators are computed on the same stays and 24-hour windows: total \SOFA{}$\geq$2, \qsofa{}$\geq$2, and for each organ the laboratory band or rule a trial with that endpoint would screen on. At matched sensitivity, \method{}'s threshold is set to the comparator's stay-level sensitivity on the same stays, so it is not independently pre-specified. KDIGO is the only consensus trend criterion among the six organs; for the others the comparator is the sub-score band, and the single-measure model below includes the 24-hour change.
-
-\subsection{Foundation Model Benchmarks}
-\label{sec:cfmbench}
-Five foundation models, CEHR-BERT~\cite{pang2021cehrbert}, CEHR-GPT~\cite{pang2023cehrgpt}, Delphi-2M~\cite{shmatko2025delphi}, ETHOS~\cite{renc2025ethos} and GenHPF~\cite{hur2024genhpf}, are pretrained without outcome labels on the same \MGB{} cohort as \method{} under an equal budget of one GPU for 12 hours, and evaluated as frozen linear probes: an embedding is extracted at each prediction time and a standardized logistic regression is fitted on it using the benchmark's subject folds, shared with the size-matched model. GenHPF was pretrained with a SimCLR objective rather than its original supervised objective. MEDS-Tab~\cite{oufattole2024medstab}, gradient boosting on automatically tabularized event-stream features, and a bag-of-codes model, a logistic regression on log counts of the diagnosis, drug, ventilation and unit codes recorded before the prediction time, serve as non-deep-learning references. To bound embedding cost, every model, including a size-matched version of \method{}, is fitted and scored on one shared subset of grid points drawn as whole subjects, at the 6- and 24-hour horizons. ETHOS, GenHPF and CEHR-BERT receive laboratory and vital-sign values, CEHR-GPT receives event codes without values, and Delphi-2M receives diagnosis codes, sex and age only; no model sees a data source \method{} lacks. Foundation-model inputs are cut at the last completed clock hour before $t_k$, because hour-stamped events in the shared stream can carry data recorded after the prediction time. The pretrained backbones and the probes fitted on all \MGB{} rows are applied unchanged to \mimic{} and \eicu{}, with no refitting at either site; codes outside a model's \MGB{} vocabulary are dropped or mapped to its out-of-vocabulary token. Pretraining details are given in the Supplementary Methods.
-
+% ===========================================================================
 \section{Discussion}
 \label{sec:discussion}
+
 \subsection{Implications for Sepsis Trial Design}
 \label{sec:disc-trials}
-For a trial team the actionable result is the number of stays enrolled per event, read against the right alternative and alongside sensitivity, and the case for a model is organ-specific. For renal enrollment a score on creatinine and its trend alone comes close to \method{} and would be easier to deploy and audit. For neurologic and cardiovascular enrollment, where no single measurement suffices, the multivariable model delivers the gain at \MGB{}, but its thresholds need local setting. For coagulation and hepatic enrollment \method{} doubles the precision of a laboratory band at \MGB{}; externally, a two-fold gain appears only at the carried \MGB{} threshold, at lower sensitivity, and largely disappears at matched sensitivity, so these organs offer a trial little beyond the band. For respiratory enrollment the gain would not change a screening plan.
+For a trial team, the actionable result is the number of stays enrolled per event, read against the right alternative and alongside sensitivity, and the case for a model is organ-specific. For renal enrollment, a score on creatinine and its trend alone comes close to our model and would be easier to deploy and audit. For neurologic and cardiovascular enrollment, where no single measurement suffices, the multivariable model delivers the gain at \MGB{}, but its thresholds need local setting. For coagulation and hepatic enrollment, the model doubles the precision of a laboratory band at \MGB{}; externally, a two-fold gain appears only at the carried \MGB{} threshold, at lower sensitivity, and largely disappears at matched sensitivity, so these organs offer a trial little beyond the band. For respiratory enrollment, the gain would not change a screening plan.
 
 \subsection{Engineered Features and Foundation Models}
 \label{sec:disc-why}
-The comparison does not show that foundation models are weak representations. On the laboratory-driven targets the engineered features win by a wide margin, but so does a single laboratory value: these targets are thresholds on a measurement the model is given, and an explicit last value with its recency is hard for a pooled sequence embedding to match, while CEHR-GPT and Delphi-2M receive no numeric values at all. On cardiovascular and neurologic prediction the learned representation is the better linear summary: under the same head ETHOS exceeds the engineered features on both organs, and \method{} matches it at \MGB{} only through a nonlinear classifier. The \SOFA{} criteria for these organs depend on discrete, recorded events, vasopressor initiation and Glasgow Coma Scale documentation, which is the kind of signal a token model is built for; sedative exposure is unavailable to every model, so it does not explain the neurologic difference.
-
+The comparison does not show that foundation models are weak representations. On the laboratory-driven targets, the engineered features win by a wide margin, but so does a single laboratory value: these targets are thresholds on a measurement the model is given, and an explicit last value with its recency is hard for a pooled sequence embedding to match, while CEHR-GPT and Delphi-2M receive no numeric values at all. On cardiovascular and neurologic prediction, the learned representation is the better linear summary: under the same head, ETHOS exceeds the engineered features on both organs, and our model matches it at \MGB{} only through a nonlinear classifier. The \SOFA{} criteria for these organs depend on discrete, recorded events, namely vasopressor initiation and Glasgow Coma Scale documentation, which is the kind of signal a token model is built for. Sedative exposure is unavailable to every model, so it does not explain the neurologic difference.
 
 \subsection{Limitations}
 \label{sec:limitations}
-This work is retrospective. No patient was enrolled or treated on a prediction from \method{}, and the enrichment results describe what a rule would have selected from recorded data, not whom a trial team would have consented. The matched operating point is set using the evaluation outcomes; a threshold fixed at \MGB{} and carried to the external sites enrolled fewer cases and kept its precision at one site but not the other (renal: \enrMgbThrBandRenalMimicPrec{}\% precision at \MIMIC{} and \enrMgbThrBandRenalEicuPrec{}\% at \EICU{}, against \enrBandRenalMgbPrec{}\% at \MGB{}).
+This work is retrospective. No patient was enrolled or treated on a prediction from the model, and the enrichment results describe what a rule would have selected from recorded data, not whom a trial team would have consented. The matched operating point is set using the evaluation outcomes; a threshold fixed at \MGB{} and carried to the external sites enrolled fewer cases and kept its precision at one site but not the other (renal: \enrMgbThrBandRenalMimicPrec{}\% precision at \MIMIC{} and \enrMgbThrBandRenalEicuPrec{}\% at \EICU{}, against \enrBandRenalMgbPrec{}\% at \MGB{}).
 
-The outcome is a thresholded \SOFA{} sub-score, not adjudicated organ failure. The renal component omits urine output and cannot see renal replacement therapy, which is not recorded at any site and can mask a creatinine rise; the neurologic component depends on sedation-dependent Glasgow Coma Scale documentation; and a grid point enters an organ's risk set only if that organ is being measured, so the estimates do not describe unmonitored patients. Laboratory values in features and labels are timestamped at specimen collection, and results become available a median of 0.4 to 1.4 hours later (\EICU{} by proxy; Table~\ref{tab:supp_resulttime}). Cutting features at result time lowered 6-hour \AUROC{} for the laboratory-driven organs by 0.004 to 0.011 at \MIMIC{} and \EICU{}; \MGB{} records no result time. The three sites are large, data-rich systems, and community and resource-limited units are unrepresented. The foundation models were evaluated as frozen probes after a small pretraining budget on one health system, far below their published scale, so fine-tuning or larger pretraining could narrow the gap, and CEHR-BERT's near-chance performance at \MIMIC{} (mean \AUROC{} \cehrbertMeanMimicTwo{}) points to a failure of our adaptation there.
-
+The outcome is a thresholded \SOFA{} sub-score, not adjudicated organ failure. The renal component omits urine output and cannot see renal replacement therapy, which is not recorded at any site and can mask a creatinine rise; the neurologic component depends on sedation-dependent Glasgow Coma Scale documentation; and a grid point enters an organ's risk set only if that organ is being measured, so the estimates do not describe unmonitored patients. Laboratory values in features and labels are timestamped at specimen collection, and results become available a median of 0.4 to 1.4 hours later (\EICU{} by proxy; Table~\ref{tab:supp_resulttime}). Cutting features at result time lowered 6-hour \AUROC{} for the laboratory-driven organs by 0.004 to 0.011 at \MIMIC{} and \EICU{}; \MGB{} records no result time. The three sites are large, data-rich systems, and community and resource-limited units are unrepresented. The foundation models were evaluated as frozen probes after a small pretraining budget on one health system, far below their published scale, so fine-tuning or larger pretraining could narrow the gap, and the near-chance performance of CEHR-BERT at \MIMIC{} (mean \AUROC{} \cehrbertMeanMimicTwo{}) points to a failure of our adaptation there.
 
 \subsection{Future Work}
 \label{sec:disc-future}
-The immediate priority is prospective silent-mode validation against a live feed, to confirm that retrospective operating points survive real-time data availability and to test whether the lead time is enough for a trial team to identify, approach and consent a patient. Two modeling extensions follow from the results. A site-invariance objective could target the calibration drift of the cardiovascular, neurologic and respiratory targets (Fig.~\ref{fig:disc_cal}b), and adjudicated organ-failure labels on a subset would separate model error from label noise.
+The immediate priority is prospective silent-mode validation against a live feed, to confirm that retrospective operating points survive real-time data availability and to test whether the lead time is enough for a trial team to identify, approach and consent a patient. Two modeling extensions follow from the results: a site-invariance objective could target the calibration drift of the cardiovascular, neurologic and respiratory targets (Fig.~\ref{fig:disc_cal}b), and adjudicated organ-failure labels on a subset would separate model error from label noise.
 
+% ===========================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-Our model forecasts organ-specific dysfunction from bedside data across a grid of horizons and transfers to two external health systems without retraining. Used as an enrollment rule, it enrolls fewer stays per event than the organ-specific rules a trial would otherwise use, most for renal enrollment, where creatinine alone delivers much of the gain. Neurologic enrollment gains at the development site, where the multivariable model is needed, but its threshold does not transfer (0.07 sensitivity at \MIMIC{} when carried from \MGB{}) and would have to be set locally. It also outperforms five foundation models pretrained on the same cohort. Whether these gains hold in prospective deployment remains to be tested.
+The model forecasts organ-specific dysfunction from bedside data across a grid of horizons and transfers to two external health systems without retraining. Used as an enrollment rule, it enrolls fewer stays per event than the organ-specific rules a trial would otherwise use, most of all for renal enrollment, where creatinine alone delivers much of the gain. Neurologic enrollment gains at the development site, where the multivariable model is needed, but its threshold does not transfer (0.07 sensitivity at \MIMIC{} when carried from \MGB{}) and would have to be set locally. The model also outperforms five foundation models pretrained on the same cohort. Whether these gains hold in prospective deployment remains to be tested.
 
-% \section*{Data and Code Availability}
-% MIMIC-IV and eICU-CRD are available through PhysioNet; MGB data cannot be shared under its data use agreement. Code is available on GitHub.
-
-% \section*{Acknowledgment}
-% The authors thank [name] at Mass General Brigham for assistance with data access. Computational resources were provided by [source].
-
+\section*{Data and Code Availability}
+\MIMIC{} and \EICU{} are available through PhysioNet under credentialed access. \MGB{} data cannot be shared under the Mass General Brigham data use agreement. Code, aggregate results and the scripts that generate every figure, table and reported number are available at \url{https://github.com/Jpickard1/trial-enrichment}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
-
-\title{\color{ieeeblue}Supplementary Material}
-\markboth{IEEE Journal of Biomedical and Health Informatics}%
-{Nguyen and Pickard: Supplementary Material}
-\maketitle
-
-\newpage
-\onecolumn
-
-\section*{Supplementary Results}
-\subsection*{Discrimination: respiratory and cardiovascular labels}
-Respiratory prediction is not inflated by SpO\textsubscript{2}-based imputation (Table~\ref{tab:supp_resp_cv}a). Cardiovascular events scored on phenylephrine alone, which include brief procedural infusions, are harder to forecast (Table~\ref{tab:supp_resp_cv}b).
-\input{tables/supp_resp_cv}
-
-\subsection*{Enrollment against screening rules}
-Used as an enrollment rule, \method{} enrolls fewer stays per endpoint event than the rules a trial would otherwise use (Figs.~\ref{fig:supp_thresholds} and~\ref{fig:supp_matched}). Carried unchanged from \MGB{}, the renal threshold matched to the creatinine band keeps a 5.4-fold gain at \MIMIC{} and 4.2-fold at \EICU{} (Table~\ref{tab:fc_enrich_matched_ext}). At sensitivity matched on site, however, the external coagulation and hepatic gains largely disappear, so the two-fold gains hold only at the carried threshold, at lower sensitivity. Neurologic thresholds transport poorly, as does the cardiovascular threshold matched to qSOFA, so these organs need a threshold set on local data.
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\textwidth]{suppfig_thresholds.pdf}
-\caption{\textbf{Prognostic enrichment at fixed probability thresholds, \MGB{}.} PPV against stay-level sensitivity of \method{} at $P>0.3$, 0.5 and 0.7, against each organ's random-time enrollment PPV (dashed) and the total \SOFA{}$\geq$2 rule on the same stays ($\times$); flagged stays, enrichment and fold over \SOFA{} are in the source data. Source data: \texttt{figures/source\_data/figS1.csv}.}
-\label{fig:supp_thresholds}
-\end{figure}
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.7\textwidth]{suppfig_matched.pdf}
-\caption{\textbf{Enrollment precision at \MGB{} at sensitivity matched to each comparator.} Fold in PPV of \method{} over each rule with its 95\% paired bootstrap interval (mostly narrower than the marker); the rules' flagged stays, PPV and sensitivity are in the source data. Source data: \texttt{figures/source\_data/figS2.csv}.}
-\label{fig:supp_matched}
-\end{figure}
-\input{tables/supp_matched_external}
-
-\subsection*{Suspected infection}
-Restricting to grid points with suspected infection leaves laboratory-driven discrimination at \MGB{} unchanged at 6 hours but lowers it for cardiovascular, neurologic and respiratory prediction, with the same pattern at \MIMIC{} (Table~\ref{tab:fc_si_auroc}). The enrollment gains against the organ bands persist in this subgroup (Table~\ref{tab:fc_enrich_si_mgb}).
-\input{tables/supp_si_enrich_mgb}
-\input{tables/supp_si_auroc}
-
-\subsection*{Foundation-model benchmark}
-Our model has a higher mean \AUROC{} than every foundation model at all three sites (Fig.~\ref{fig:supp_fm}). It is significantly better in 160 of the 180 paired comparisons with a foundation model and significantly worse in 7; our full-grid model, not a like-for-like comparator, is better in all \nFullgridSig{} (Table~\ref{tab:fc_cfm_paired}). Row definitions are in the Supplementary Methods.
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.7\textwidth]{suppfig_fm_benchmark.pdf}
-\caption{\textbf{Benchmark against \nFmWord{} clinical foundation models at the three sites.} Per-organ \AUROC{} and the unweighted mean across organ systems at the two horizons every model was scored on; the best value per column within each site and horizon (compared at three decimals, ties all marked) is boxed, the full-grid reference row ($^\P$) is not compared, values are shown without the leading zero, and mean \AUPRC{} is in the source data. Source data: \texttt{figures/source\_data/figS3.csv}.}
-\label{fig:supp_fm}
-\end{figure}
-\input{tables/supp_cfm_paired}
-
-\subsection*{Label read-back}
-Removing all \nSofaCols{} \SOFA{}-derived features changes \AUROC{} by a median of \sofaAblMedian{} and at most \sofaAblMax{} across \nSofaAblCells{} cells (Table~\ref{tab:supp_sofa_ablation}). Our model is significantly better than the single-measure baseline in all \nLabSig{} of \nLabCells{} cells, but on renal, hepatic and coagulation prediction the other \nOtherCols{} features add only \labOrgansGainMgbMin{} to \labOrgansGainMgbMax{} \AUROC{} at \MGB{} (Table~\ref{tab:fc_lab_baseline}). For the laboratory-driven targets, \method{}'s value is therefore screening yield against a rule rather than signal a clinician could not see; on the other three, the multivariable model is needed.
-\input{tables/supp_lab_baseline}
-\input{tables/supp_sofa_ablation}
-
-% ===========================================================================
-\section*{Supplementary Methods}
-\subsection*{Cohort construction}
-\label{sec:supp_cohort}
-Each site is converted to one common schema (patients, ICU stays, laboratory values, vital signs, ventilation, vasopressors and antibiotics, and ICD-10 diagnoses) before any scoring, so every model reads identical inputs. \textit{\MGB{}}: all ICU stays in the Epic Clarity delivery for 2016--2026; no age filter is applied because the delivery contains no patient under 18; hospital admission is approximated by the first ICU admission of each episode. \textit{\MIMIC{}} (v3.1): every ICU stay with a recorded admission before discharge of a patient whose anchor age is at least 18; diagnoses are ICD-10 only. \textit{\EICU{}} (v2.0): every unit stay with a positive discharge offset of a patient with a recorded age of at least 18 at the first stay (ages ``$>$89'' set to 90); event times are rebuilt from minute offsets. At all sites vasopressor rates are converted to $\mu$g/kg/min (80\,kg when weight is missing). No site is restricted to sepsis or suspected infection. A stay enters the analysis grid when at least one of its 6-hour grid points is at risk for at least one organ task (main text, Section~\ref{sec:outcomes}). Table~\ref{tab:cohort_flow} gives the counts after each step; counts before the converters' inclusion criteria were not logged.
-
-\raggedbottom
-
-\input{tables/supp_cohort_flow}
-
-\subsection*{Cohort characteristics}
-\input{tables/supp_demographics}
-
-\subsection*{\SOFA{} scoring}
-Table~\ref{tab:sofa_dev} lists where our \SOFA{} scoring departs from the original definition (main text, Section~\ref{sec:outcomes}). Urine output is not scored because incomplete charting makes the
-24\,h sum an underestimate (main text, Sections~\ref{sec:outcomes}
-and~\ref{sec:limitations}). For respiratory scoring, PaO\textsubscript{2}
-is estimated by inverting the Severinghaus equation on the window
-minimum of SpO\textsubscript{2}, clipped to 1--99.5\%; readings above
-97\%, beyond the range in which this imputation was validated, were not
-excluded. On room air the label threshold (P/F $<300$) corresponds to
-SpO\textsubscript{2} near 92\%, within the validated range; with
-supplemental oxygen it moves toward the flat part of the dissociation
-curve (about 98--99\% at FiO\textsubscript{2} 0.4), where imputed labels
-are least reliable, consistent with the lower respiratory discrimination
-when FiO\textsubscript{2} is charted (main text,
-Section~\ref{sec:res-mgb}). Pairing the window minimum PaO\textsubscript{2}
-with the maximum FiO\textsubscript{2}, even when not simultaneous, is a
-conservative choice that lowers P/F and makes the respiratory label more
-sensitive than standard \sofa{}. For cardiovascular scoring, the absence
-of a minimum infusion duration means brief or procedural infusions count
-as events: phenylephrine alone accounts for 15.6\%, 36.5\% and 13.3\% of
-cardiovascular onsets at \mgb{}, \mimic{} and \eicu{}, and 14.1\%, 12.9\%
-and 10.3\% of onsets have no vasoactive record in the following 24\,h
-(3.3\%, 7.0\% and 1.6\% both).
-\input{tables/supp_sofa_dev}
-
-\subsection*{Censoring convention}
-Scoring windows that run past discharge on their observed part favors long horizons: requiring the full window lowers mean \AUROC{} at \MGB{} by \censMeanMgbTwentyFour{} at 24 hours and \censMeanMgbSeventyTwo{} at 72 hours (Fig.~\ref{fig:supp_censoring}), so long-horizon estimates are upper bounds.
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\textwidth]{suppfig_censoring.pdf}
-\caption{\textbf{Sensitivity of discrimination to the censoring convention.} Mean \AUROC{} over the six organ systems when a window that runs past discharge is scored on its observed part (a, the convention used throughout) or a row with no event is kept only when its whole window lies inside the stay (b), and the percentage of rows kept under the second (c); the models were not refitted. Source data: \texttt{figures/source\_data/figS4.csv}.}
-\label{fig:supp_censoring}
-\end{figure}
-
-\subsection*{Past-only risk set}
-On a risk set defined only from data available at $t_k$, mean \AUROC{} changed by at most 0.010 and enrollment folds by $-9$\% to $+12$\% (Table~\ref{tab:supp_riskset}). Counting death as an event lowered mean \AUROC{} by 0.05 to 0.07, because the target becomes a composite of dysfunction or death.
-\input{tables/supp_riskset}
-
-\subsection*{Laboratory result timing}
-Laboratory results become available a median of 0.4 to 1.4 hours after collection (\EICU{} by proxy). Cutting features at result time lowered 6-hour \AUROC{} for the laboratory-driven organs by 0.004 to 0.011 at \MIMIC{} and \EICU{} (Table~\ref{tab:supp_resulttime}).
-\input{tables/supp_resulttime}
-
-\subsection*{Early warning with carried-over thresholds}
-At 90\% stay-level specificity, the 72-hour model first flags \ltWarnLabMin{}--\ltWarnLabMax{}\% of renal, coagulation and hepatic cases at least 24 hours before onset across the three sites, against \ltWarnPhysMin{}--\ltWarnPhysMax{}\% for the other three organs. \MGB{} thresholds carried to the external sites reach 83 to 99\% specificity (Table~\ref{tab:supp_leadtime_mgbthr}).
-\input{tables/supp_leadtime_mgbthr}
-
-\subsection*{Foundation-model pretraining}
-All five foundation models were pretrained on the \MGB{} cohort under an equal-compute policy of one GPU for 12 hours. ETHOS, Delphi-2M and GenHPF consumed the full budget; CEHR-GPT and CEHR-BERT stopped early under their own upstream recipes. GenHPF was pretrained with its upstream self-supervised SimCLR recipe: the event sequence of each stay is split into its first and second halves, the two halves form a positive pair and the other stays in the batch the negatives (contrastive loss, temperature 0.1), so no outcome label enters pretraining or checkpoint selection. It completed 22 epochs (about 144,000 updates at a batch size of 8 stays), and the checkpoint with the lowest validation contrastive loss is probed. An earlier GenHPF run used the upstream supervised recipe, whose loss includes mortality, acuity and discharge labels; it is not reported, so that all five models are pretrained without outcome labels. All models are fed from the same harmonized tables as \method{}; the medication table holds vasopressors and antibiotics only, so no model sees sedative exposure. Delphi-2M was designed to model multi-year disease histories and is included as a reference for what diagnosis history alone carries, not as a competitor on physiological forecasting. The hour-bin cut was applied at inference only: the models were pretrained on the hour-stamped stream, and MEDS-Tab, which reads the same stream, was refitted on the corrected cut with its default configuration.
-
-\raggedbottom
-\textit{Benchmark rows} (Fig.~\ref{fig:supp_fm}, Table~\ref{tab:fc_cfm_paired}). Every model is trained on \MGB{} and scored on identical rows, labels and prediction times, and applied unchanged to the external sites, with no refitting of backbones, probes or classifiers; the foundation models are frozen linear probes on their own embeddings. $^\dagger$Non-deep-learning reference floors, not frozen probes: MEDS-Tab~\cite{oufattole2024medstab_supp}, gradient boosting on automatically tabularized event-stream features, and a logistic regression on log counts of the codes recorded before the prediction time. Models fed from the hour-binned event stream (ETHOS, CEHR-BERT, CEHR-GPT) are cut at the last completed clock hour before the prediction time (main text, Section~\ref{sec:cfmbench}). $^\ddagger$The identical logistic-regression head the foundation models receive, on the same 228 features as the Ours row. $^\S$Logistic regression on each organ's defining measure alone (Table~\ref{tab:fc_lab_baseline}). The Ours row is the size-matched model, fitted on the benchmark rows only, like every other row. $^\P$Reference, not a like-for-like comparator: the full-grid models, fitted on every row of the \MGB{} grid, scored out-of-fold on the benchmark rows. Model citations are in Section~\ref{sec:cfmbench} of the main text.
-\bibliographystyle{IEEEtran}
-\bibliography{supp_refs}
 \end{document}

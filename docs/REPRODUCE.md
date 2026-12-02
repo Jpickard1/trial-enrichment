@@ -86,6 +86,11 @@ between 1 and 10 and are not committed (`fixes3_enrichment_rules{,_lab,_si}.csv`
 `fixes3_store231_lastvalue_audit.csv`, `fixes3_token_density_delta.csv`); `reproduce_all.sh`
 regenerates them.
 
+**GenHPF rows in `results/`.** The benchmark CSVs in `results/` (`fixes3_benchmark_*.csv`) were
+built from root V, whose `embeddings/genhpf` is the superseded supervised GenHPF. The manuscript
+reports SimCLR GenHPF (root FM). Every other model's rows match the manuscript; GenHPF's do not
+(for example respiratory, MGB, 6 h: 0.676 in `results/`, 0.709 in the manuscript).
+
 ## 5. Manuscript map
 
 "F", "V" and "FM" are the data roots. Status **generated** means the committed script writes the

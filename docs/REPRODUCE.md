@@ -68,7 +68,7 @@ identical predictions, and `verify_boosters.py` checks saved boosters against st
 # OUT must not exist. F, V and the checkout are mounted read-only during the run.
 bash scripts/reproduce_all.sh F V OUT          # resume with: --from STEP F V OUT
 
-# Figures 2-4 and S1-S4 (reads aggregate CSVs under F/results, FM/results and results/)
+# Figures 1-4 and S1-S4 (reads aggregate CSVs under F/results, FM/results and results/)
 F=<F> FM=<FM> bash scripts/make_paper_figures.sh [--lead-time]
 
 # Manuscript
@@ -101,7 +101,7 @@ source; **no generator** means the script that produced it was not recovered.
 
 | Item | File in `paper/` | Generator | Status |
 |---|---|---|---|
-| Fig. 1, overview | `figs/fig1_overview.png` | none (drawn by hand) | manual |
+| Fig. 1, overview | `figs/fig1_overview.pdf` | `pipeline/fig_overview.py` (schematic; no data) | generated |
 | Fig. 2, discrimination and calibration | `figs/discrimination_calibration.pdf` | `pipeline/fig_discrimination_calibration_framec.py` (F: `fm_benchmark_mgb_trained_full_metrics.csv`, `calibration_framec_bins.csv`) | generated |
 | Fig. 3, lead time | `figs/lead_time.pdf` | `pipeline/lead_time_framec.py`, then `pipeline/fig_lead_time_framec.py` (F) | generated |
 | Fig. 4, foundation-model comparison | `figs/cfm_benchmark.pdf` | `pipeline/fig_cfm_paired_framec.py` (FM: `paired_delta_auroc_framec_v2.csv`) | generated |

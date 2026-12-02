@@ -3,6 +3,7 @@
 #
 #   bash scripts/make_paper_figures.sh [--lead-time] [OUT_DIR]        (default OUT_DIR: paper/figs)
 #
+# Fig. 1   fig1_overview                pipeline/fig_overview.py                            (schematic, no data)
 # Fig. 2   discrimination_calibration   pipeline/fig_discrimination_calibration_framec.py   root F
 # Fig. 3   lead_time                    pipeline/fig_lead_time_framec.py                    root F
 # Fig. 4   cfm_benchmark                pipeline/fig_cfm_paired_framec.py                   root FM
@@ -10,7 +11,6 @@
 # Fig. S2  suppfig_thresholds           pipeline/fig_supplement.py thresholds               root F
 # Fig. S3  suppfig_matched              pipeline/fig_supplement.py matched                  root F
 # Fig. S4  suppfig_fm_benchmark         pipeline/fig_supplement.py fm_benchmark             results/ + GENHPF_METRICS
-# Fig. 1 (fig1_overview.png) is drawn by hand and is not generated.
 #
 # The scripts read aggregate CSVs only; nothing is refitted, so a run takes about a minute.
 # --lead-time first recomputes the two lead-time CSVs from the full-grid predictions
@@ -46,6 +46,7 @@ if (( LEAD )); then
   echo "[lead time] recomputing results from full-grid predictions"
   BENCH_ROOT=$F "$PY" -B lead_time_framec.py
 fi
+echo "[Fig. 1]";      "$PY" -B fig_overview.py
 echo "[Fig. 2]";      BENCH_ROOT=$F  "$PY" -B fig_discrimination_calibration_framec.py
 echo "[Fig. 3]";      BENCH_ROOT=$F  "$PY" -B fig_lead_time_framec.py
 echo "[Fig. 4]";      BENCH_ROOT=$FM "$PY" -B fig_cfm_paired_framec.py > /dev/null

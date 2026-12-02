@@ -33,8 +33,8 @@ Clinical prediction, clinical trials, electronic health records, model generaliz
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.72\textwidth]{fig1_overview.png}
-  \caption{\textbf{Overview.} Top left: at inference, the model uses clinical signals available at enrollment (Day~0) to forecast organ-specific dysfunction through Day~3, within the trial enrollment window and before the outcome event. Top right: development at \MGB{} and external validation at \EICU{} and \MIMIC{}. Bottom: the trial enrollment pipeline and its two failure modes, missed enrollment of target patients and dilution of the cohort with nontarget patients, which model-based prognostic enrichment aims to reduce.}
+  \includegraphics[width=\textwidth]{fig1_overview}
+  \caption{\textbf{Overview.} (a) At each prediction time $t_k$ in the enrollment window, vital signs, laboratory values and organ support recorded up to $t_k$ are summarized into \nFeatures{} features, and 72 classifiers forecast new dysfunction of six organ systems at horizons of 6 to 72 hours, drawn on the same time axis as the stay (the heat map is illustrative). (b) The models are fitted once at \MGB{} and applied unchanged to \MIMIC{} and \EICU{}. (c) A trial screens a population down to enrollable patients, and its enrollment rule can fail in two ways: missing patients who will reach the endpoint (missed enrollment) and enrolling patients who will not (cohort dilution). Prognostic enrichment aims to reduce both.}
   \label{fig:pipeline_overview}
 \end{figure*}
 
@@ -68,7 +68,7 @@ Regulatory guidance distinguishes prognostic enrichment, selecting patients more
 
 \subsection{Data Sources}
 \label{sec:cohort}
-The model was developed on a critical care cohort from the \MGB{} hospital system, extracted from Epic Clarity for 2016--2026. \MIMIC{}~\cite{johnson2023mimiciv} served as the first external validation site and \EICU{}~\cite{pollard2018eicu} as the second. At every site the cohort is all adult ICU stays, not a sepsis-only cohort; suspected infection is analyzed as a subgroup (Section~\ref{sec:res-enrich}). Use of MGB data was approved by the Mass General Brigham Institutional Review Board (protocol [number]) with a waiver of informed consent. \MIMIC{} and \EICU{} were accessed through PhysioNet under credentialed data use agreements. Inclusion criteria, data harmonization and cohort counts are given in the Supplementary Methods (Table~\ref{tab:cohort_flow}), and cohort characteristics in Table~\ref{tab:demographics}.
+The model was developed on a critical care cohort from the \MGB{} hospital system, extracted from Epic Clarity for 2016--2026. \MIMIC{}~\cite{johnson2023mimiciv} served as the first external validation site and \EICU{}~\cite{pollard2018eicu} as the second. At every site the cohort is all adult ICU stays, not a sepsis-only cohort; suspected infection is analyzed as a subgroup (Section~\ref{sec:res-enrich}). Inclusion criteria, data harmonization and cohort counts are given in the Supplementary Methods (Table~\ref{tab:cohort_flow}), and cohort characteristics in Table~\ref{tab:demographics}.
 
 \subsection{Clinical Target}
 \label{sec:outcomes}
@@ -196,9 +196,6 @@ The immediate priority is prospective silent-mode validation against a live feed
 \section{Conclusion}
 \label{sec:conclusion}
 The model forecasts organ-specific dysfunction from bedside data across a grid of horizons and transfers to two external health systems without retraining. Used as an enrollment rule, it enrolls fewer stays per event than the organ-specific rules a trial would otherwise use, most of all for renal enrollment, where creatinine alone delivers much of the gain. Neurologic enrollment gains at the development site, where the multivariable model is needed, but its threshold does not transfer (0.07 sensitivity at \MIMIC{} when carried from \MGB{}) and would have to be set locally. The model also outperforms five foundation models pretrained on the same cohort. Whether these gains hold in prospective deployment remains to be tested.
-
-\section*{Data and Code Availability}
-\MIMIC{} and \EICU{} are available through PhysioNet under credentialed access. \MGB{} data cannot be shared under the Mass General Brigham data use agreement. Code, aggregate results and the scripts that generate every figure, table and reported number are available at \url{https://github.com/Jpickard1/trial-enrichment}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

@@ -74,7 +74,7 @@ The full sequence, from raw data to PDF, is in [`docs/REPRODUCE.md`](docs/REPROD
 #    (pipeline/jobs/fixes3_benchmark.sh, fixes3_benchmark_extras.sh, genhpf_simclr_embed_probe.sh)
 # 3. Every downstream analysis, numbers.tex and the tables
 bash scripts/reproduce_all.sh F V OUT
-# 4. Figures 2-4 and S1-S4
+# 4. Figures 1-4 and S1-S4
 F=<full-grid root> FM=<benchmark root, SimCLR GenHPF> bash scripts/make_paper_figures.sh
 # 5. Manuscript
 cd paper && latexmk -pdf main.tex supplement.tex

@@ -1,0 +1,73 @@
+--- a/src/MEDS_tabular_automl/generate_summarized_reps.py
++++ b/src/MEDS_tabular_automl/generate_summarized_reps.py
+@@ -31,10 +31,14 @@
+     """
+     if agg == "sum":
+         merged_matrix = sparse_matrix.sum(axis=0, dtype=sparse_matrix.dtype)
+-    elif agg == "min":
+-        merged_matrix = sparse_matrix.min(axis=0)
+-    elif agg == "max":
+-        merged_matrix = sparse_matrix.max(axis=0)
++    elif agg in ("min", "max"):
++        # over the stored entries only: an absent measurement is missing, not a zero; dense result
++        csc = csc_array(sparse_matrix)
++        present = np.diff(csc.indptr) > 0
++        merged_matrix = np.zeros(csc.shape[1], dtype=np.float64)
++        if present.any():
++            reduce = np.minimum if agg == "min" else np.maximum
++            merged_matrix[present] = reduce.reduceat(csc.data.astype(np.float64), csc.indptr[:-1][present])
+     elif agg == "sum_sqd":
+         merged_matrix = sparse_matrix.power(2).sum(axis=0, dtype=sparse_matrix.dtype)
+     elif agg == "count":
+@@ -148,15 +152,26 @@
+         .collect()
+     )
+     if label_df is not None:
+-        event_df = pl.concat([index_df, windows.lazy()], how="horizontal")
+-
++        # The window of a label at time T is (T - window, T].  Stock 0.2.0 reuses the window of the subject's
++        # last event at or before T, i.e. (e - window, e]: stale when e is well before T, and it leaves out
++        # events in (T - window, e - window].
+         if "time" not in label_df.collect_schema():
+             label_df = label_df.rename({"prediction_time": "time"})
+-
++        ev = index_df.with_row_index("index").select("subject_id", "time", pl.col("index").cast(pl.Int64))
++        lab = label_df.select("subject_id", "time").with_row_index("_row")
++        hi = lab.join_asof(ev, by="subject_id", on="time").select("_row", max_index=pl.col("index") + 1)
++        lo = (
++            lab.with_columns(time=pl.col("time") - timedelta.to_pytimedelta() + pl.duration(microseconds=1))
++            .join_asof(ev, by="subject_id", on="time", strategy="forward")
++            .select("_row", min_index="index")
++        )
+         windows = (
+-            label_df.join_asof(event_df, by="subject_id", on="time")
+-            .select(windows.columns)
+-            .fill_null(0)
++            hi.join(lo, on="_row", how="left")
++            .sort("_row")
++            .with_columns(pl.col("max_index").fill_null(0))
++            .with_columns(pl.col("min_index").fill_null(pl.col("max_index")))
++            .select(pl.min_horizontal("min_index", "max_index").cast(pl.UInt32).alias("min_index"),
++                    pl.col("max_index").cast(pl.UInt32))
+             .collect()
+         )
+     return windows
+@@ -280,7 +295,7 @@
+         .collect()
+     )
+     index_df = group_df.lazy().select(pl.col("subject_id", "time"))
+-    windows = group_df.select(pl.col("min_index", "max_index"))
++    windows = group_df.select(pl.col("min_index"), pl.col("max_index") + 1)
+ 
+     logger.info("Step 1.5: Running sparse aggregation.")
+     matrix = aggregate_matrix(windows, matrix, agg, num_features, use_tqdm)
+@@ -293,7 +308,8 @@
+         windows = get_rolling_window_indicies(index_df, window_size)
+ 
+     logger.info("Starting final sparse aggregations.")
+-    matrix = aggregate_matrix(windows, matrix, agg, num_features, use_tqdm)
++    final_agg = "sum" if agg.split("/")[-1] in ("count", "sum_sqd") else agg
++    matrix = aggregate_matrix(windows, matrix, final_agg, num_features, use_tqdm)
+     return matrix
+ 
+ 

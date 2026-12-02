@@ -1,0 +1,4 @@
+site,sampled_rows,sampled_stays,stays_with_death_time,stays_death_before_outtime,rows_in_those_stays,sepsis_rows
+mgb,1207772,87818,36207,2179,44062,527786
+mimic,1293522,92907,11608,7118,155467,855690
+eicu,1992878,182161,15533,147,2503,230747

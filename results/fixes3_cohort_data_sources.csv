@@ -1,0 +1,4 @@
+site,grid_patients,grid_stays,adm_sofa_median,adm_sofa_q1,adm_sofa_q3,dysfunction_any_resp,onset_resp,dysfunction_any_coag,onset_coag,dysfunction_any_liver,onset_liver,dysfunction_any_cardio,onset_cardio,dysfunction_any_cns,onset_cns,dysfunction_any_renal,onset_renal,pao2_estimated_frac,fio2_default_frac
+mgb,73825,87818,4.0,3.0,6.0,75196,25319,16643,8291,7712,2574,36276,23787,33891,13849,16391,4677,0.5096359246612772,0.3696941835230191
+mimic,64798,92907,1.0,0.0,3.0,67546,42965,16616,8440,10136,2753,26430,9107,43848,11298,20073,5800,0.484312597698377,0.4217922861119966
+eicu,134574,182161,2.0,0.0,4.0,124505,59040,25069,12022,12259,3289,25101,11496,45870,14328,36295,7255,0.6531297952007097,0.4125737148653898

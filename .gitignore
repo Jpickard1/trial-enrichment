@@ -1,0 +1,87 @@
+# Patient-level data (MGB, MIMIC-IV, eICU-CRD) never enters git. Only code, the manuscript source
+# and reviewed aggregate results are tracked.
+
+# --- Data ------------------------------------------------------------------------------------
+data/
+*.parquet
+*.feather
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+*.arrow
+*.zip
+*.tar.gz
+*.gz
+
+# --- Weights and checkpoints (paths + SHA256 in cfm_checkpoints.tsv) -------------------------
+models/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+lgbm_*.txt
+lgbm_*.json
+*_fold[0-9].txt
+
+# --- Outputs, logs, caches ---------------------------------------------------------------------
+logs/
+out/
+out_*/
+output/
+outputs/
+wandb/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.claude*
+.env
+
+# --- LaTeX build products (the sources in paper/ are tracked) ------------------------------------
+paper/build/
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# --- Bytecode-only modules: the only surviving copies of lost sources --------------------------
+# Allow-listed by exact name; see eval/adapters/__pycache__/README.md.
+!/eval/adapters/__pycache__/
+/eval/adapters/__pycache__/*
+!/eval/adapters/__pycache__/README.md
+!/eval/adapters/__pycache__/cehrbert.cpython-310.pyc
+!/eval/adapters/__pycache__/cehrgpt.cpython-310.pyc
+!/eval/adapters/__pycache__/cehr_common.cpython-310.pyc
+!/eval/adapters/__pycache__/delphi.cpython-311.pyc
+!/eval/adapters/__pycache__/ethos.cpython-312.pyc
+!/eval/adapters/cehr_common.pyc
+!/pipeline_genhpf/__pycache__/
+/pipeline_genhpf/__pycache__/*
+!/pipeline_genhpf/__pycache__/README.md
+!/pipeline_genhpf/__pycache__/harmonized_ehr.cpython-310.pyc
+
+# --- CSVs: ignored by default; only reviewed aggregate tables are allow-listed ----------------
+# No row-level data. Aggregate tables with any cell count between 1 and 10 are left out
+# (small-cell rule): fixes3_enrichment_rules{,_lab,_si}.csv, fixes3_store231_lastvalue_audit.csv,
+# fixes3_token_density_delta.csv, calibration_framec_bins.csv, enrichment_cascade_corrected.csv.
+*.csv
+*.tsv
+!/cfm_checkpoints.tsv
+# Aggregate results read by scripts/make_numbers_tex.py
+!/results/fixes3_*.csv
+!/results/renal_before_after.csv
+# Figure source data (aggregate; checked against the small-cell rule before committing)
+!/paper/source_data/*.csv

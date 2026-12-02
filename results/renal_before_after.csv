@@ -1,0 +1,19 @@
+site,rule,scope,horizon_h,at_risk,positives,positive_rate_pct,pct_grid_points_renal_ge2
+mgb,creatinine_only,all grid rows,6,933185,6283,0.6733,18.2802
+mgb,creatinine_only,all grid rows,24,943182,20311,2.1535,18.2802
+mgb,creatinine_only,all grid rows,72,944294,38862,4.1155,18.2802
+mgb,creatinine_only,sampled subjects,6,92309,582,0.6305,17.9405
+mgb,creatinine_only,sampled subjects,24,93326,1850,1.9823,17.9405
+mgb,creatinine_only,sampled subjects,72,93490,3599,3.8496,17.9405
+mgb,prefix_archived,all grid rows,6,920712,21131,2.2951,22.3303
+mgb,prefix_archived,all grid rows,24,921968,72733,7.8889,22.3303
+mgb,prefix_archived,all grid rows,72,922110,133221,14.4474,22.3303
+mgb,prefix_archived,sampled subjects,6,91873,2140,2.3293,21.8114
+mgb,prefix_archived,sampled subjects,24,91986,7371,8.0132,21.8114
+mgb,prefix_archived,sampled subjects,72,92009,13507,14.6801,21.8114
+mgb,uo_6h_bin,all grid rows,6,517651,159505,30.8132,56.6311
+mgb,uo_6h_bin,all grid rows,24,520323,320305,61.5589,56.6311
+mgb,uo_6h_bin,all grid rows,72,520541,388742,74.6804,56.6311
+mgb,uo_6h_bin,sampled subjects,6,51294,15783,30.7697,56.5893
+mgb,uo_6h_bin,sampled subjects,24,51579,31874,61.7965,56.5893
+mgb,uo_6h_bin,sampled subjects,72,51613,38884,75.3376,56.5893

@@ -1,0 +1,16 @@
+# MEDS-Tab benchmark row, official package.  Python 3.12 (conda env `medstab`).
+# meds-tab is pinned to the PyPI release; the env on the analysis box has the same code installed
+# editable from the upstream clone at tag 0.2.0 (commit f506448, no tracked-file changes).
+meds-tab==0.2.0
+# Versions resolved in the env that produced the results (pip list, 2026-10-07):
+xgboost==3.3.0
+polars==1.42.1
+meds==0.4.1
+MEDS-transforms==0.6.7
+hydra-core==1.3.3
+hydra-optuna-sweeper==1.2.0
+hydra-joblib-launcher==1.2.0
+numpy==2.5.0
+scipy==1.18.0
+scikit-learn==1.9.0
+pandas==3.0.3

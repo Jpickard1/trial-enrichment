@@ -1,0 +1,28 @@
+# PRISM pipeline, analysis and paper-table scripts.
+# Pinned from the `bench` conda env (Python 3.12.14) that produced the manuscript results.
+# Only packages imported by pipeline/, analysis/ and scripts/ are listed.
+joblib==1.5.3
+lightgbm==4.7.0
+matplotlib==3.11.1
+numpy==2.5.2
+pandas==3.0.5
+polars==1.43.2
+pyarrow==25.0.0
+scikit-learn==1.9.0
+scipy==1.18.0
+
+# ---------------------------------------------------------------------------------------
+# The foundation-model embedders run in their own conda envs. These are not installed by
+# `pip install -r requirements.txt`; the versions below are the ones that produced the
+# stored embeddings (see cfm_checkpoints.tsv for the checkpoints).
+#
+#   ethos   (pipeline/embed_ethos.py):   Python 3.12.13, torch==2.7.1, ethos==0.1.0 (ethos-ares clone),
+#                                        transformers==4.52.4, safetensors==0.5.3
+#   cehr    (pipeline/embed_cehr.py):    Python 3.10.20, torch==2.4.0, cehrbert==1.4.9,
+#                                        cehrgpt==0.1.6.post5.dev4+g0cfb5061d, transformers==4.44.1,
+#                                        safetensors==0.8.0, meds_reader==0.1.9
+#   delphi  (pipeline/embed_delphi.py):  Python 3.11.15, torch==2.3.0 (Delphi clone on sys.path)
+#   genhpf  (jobs/genhpf_simclr_embed_probe.sh): Python 3.10.20, torch==2.6.0,
+#                                        genhpf==1.0.13.dev2+g07c2068ba, transformers==4.49.0
+#   medstab (MEDS-Tab baseline):         Python 3.12.13, meds-tab==0.2.0 (patched), xgboost==3.3.0
+#

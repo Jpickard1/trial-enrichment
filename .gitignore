@@ -87,3 +87,7 @@ paper/build/
 !/paper/source_data/*.csv
 /paper/main.pdf
 /paper/supplement.pdf
+
+# Figure previews (FIG_PNG=1) and side tables written by the figure scripts
+/paper/figs/*.png
+/paper/figs/tables/

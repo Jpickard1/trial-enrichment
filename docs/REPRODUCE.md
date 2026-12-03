@@ -86,10 +86,17 @@ between 1 and 10 and are not committed (`fixes3_enrichment_rules{,_lab,_si}.csv`
 `fixes3_store231_lastvalue_audit.csv`, `fixes3_token_density_delta.csv`); `reproduce_all.sh`
 regenerates them.
 
-**GenHPF rows in `results/`.** The benchmark CSVs in `results/` (`fixes3_benchmark_*.csv`) were
-built from root V, whose `embeddings/genhpf` is the superseded supervised GenHPF. The manuscript
-reports SimCLR GenHPF (root FM). Every other model's rows match the manuscript; GenHPF's do not
-(for example respiratory, MGB, 6 h: 0.676 in `results/`, 0.709 in the manuscript).
+**GenHPF rows in `results/`.** `fixes3_benchmark_metrics.csv` and `fixes3_benchmark_paired.csv`
+come from root FM, whose `embeddings/genhpf` is the SimCLR GenHPF the manuscript reports (for
+example respiratory, MGB, 6 h: 0.709). Root V holds an earlier supervised GenHPF; the other models'
+rows are identical in V and FM. `prism_fixes3_report_tables.py` therefore copies these two files
+from FM (third argument, default `/data/nguyenha/bfm/mgb_bench_v2_simclr`). The other
+`fixes3_benchmark_*.csv` files (sepsis cohort, full-grid and hour-leak families) still come from V.
+One manuscript value rests on them: the GenHPF entries of the full-grid columns of Table S8
+(`fixes3_benchmark_paired_fullgrid.csv`, 12/0 at every site) compare against the supervised
+GenHPF. Against SimCLR GenHPF the full-grid model's smallest point margin is 0.030 AUROC (smallest
+point margin against supervised GenHPF: 0.027), so the counts are not expected to change, but
+that paired bootstrap has not been rerun.
 
 ## 5. Manuscript map
 
@@ -114,7 +121,7 @@ source; **no generator** means the script that produced it was not recovered.
 | Fig. S1, censoring convention | `figs/suppfig_censoring.pdf` | `pipeline/fig_supplement.py censoring` (`results/fixes3_censoring.csv`) | generated |
 | Fig. S2, enrichment at fixed thresholds | `figs/suppfig_thresholds.pdf` | `pipeline/fig_supplement.py thresholds` (F: `enrichment_framec_v2.csv`) | generated |
 | Fig. S3, enrollment at matched sensitivity | `figs/suppfig_matched.pdf` | `pipeline/fig_supplement.py matched` (F: `enrichment_framec_v2.csv`) | generated |
-| Fig. S4, benchmark heat map | `figs/suppfig_fm_benchmark.pdf` | `pipeline/fig_supplement.py fm_benchmark` (`results/fixes3_benchmark_metrics.csv`; SimCLR GenHPF rows from FM) | generated |
+| Fig. S4, benchmark heat map | `figs/suppfig_fm_benchmark.pdf` | `pipeline/fig_supplement.py fm_benchmark` (`results/fixes3_benchmark_metrics.csv`) | generated |
 | Respiratory and cardiovascular sensitivity | `tables/supp_resp_cv.tex` | `pipeline/resp_measurement_dependence.py`, `pipeline/cardio_phenylephrine_sensitivity.py` (F) | manual |
 | External enrollment | `tables/supp_matched_external.tex` | `pipeline/enrichment_framec_v2.py` outputs (F) | no generator |
 | Suspected infection: enrollment, discrimination | `tables/supp_si_enrich_mgb.tex`, `tables/supp_si_auroc.tex` | split from `scripts/make_tables_framec.py` output | manual |

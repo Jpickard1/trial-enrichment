@@ -1,10 +1,11 @@
 #!/usr/bin/env python
 """Markdown tables for PRISM_FIXES_REPORT_3.md.
 
-Copies the result CSVs of the benchmark root (V, retained benchmark rows, v2 labels) and of the
-full-grid view (F, full-grid models on full grids) to results/ with a fixes3_ prefix,
-and writes results/report3_fragments.md.
-Run: python scripts/prism_fixes3_report_tables.py [V] [F]
+Copies the result CSVs of the benchmark root (V, retained benchmark rows, v2 labels), of the
+benchmark root with SimCLR GenHPF (FM, source of the benchmark metrics and paired differences the
+manuscript reports) and of the full-grid view (F, full-grid models on full grids) to results/ with
+a fixes3_ prefix, and writes results/report3_fragments.md.
+Run: python scripts/prism_fixes3_report_tables.py [V] [F] [FM]
 """
 from __future__ import annotations
 import os
@@ -16,6 +17,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[1]
 V = Path(sys.argv[1] if len(sys.argv) > 1 else "/data/nguyenha/bfm/mgb_bench_v2")
 F = Path(sys.argv[2] if len(sys.argv) > 2 else "/data/nguyenha/bfm/mgb_bench_v2_full")
+FM = Path(sys.argv[3] if len(sys.argv) > 3 else "/data/nguyenha/bfm/mgb_bench_v2_simclr")
 RES = Path(os.environ.get("PRISM_FIXES_RESULTS", REPO / "results")); RES.mkdir(exist_ok=True)   # env: reproduce_all.sh
 ORGANS = ["resp", "coag", "liver", "cardio", "cns", "renal"]
 ONAME = dict(resp="Respiratory", coag="Coagulation", liver="Hepatic", cardio="Cardiovascular", cns="Neurologic", renal="Renal", mean="Mean")
@@ -28,9 +30,9 @@ VNAME = {"baseline": "C1", "death_censored": "C2", "death_censored_excl_inconsis
 f3 = lambda x: "n/a" if pd.isna(x) else f"{x:.3f}"
 ci = lambda d, lo, hi: f"{d:+.3f} [{lo:+.3f}, {hi:+.3f}]"
 
-COPY = {V: {"fm_benchmark_mgb_trained_full_metrics.csv": "fixes3_benchmark_metrics.csv",
-            "paired_delta_auroc_framec.csv": "fixes3_benchmark_paired.csv",
-            "sepsis_primary/metrics.csv": "fixes3_benchmark_sepsis_metrics.csv",
+COPY = {FM: {"fm_benchmark_mgb_trained_full_metrics.csv": "fixes3_benchmark_metrics.csv",
+             "paired_delta_auroc_framec_v2.csv": "fixes3_benchmark_paired.csv"},
+        V: {"sepsis_primary/metrics.csv": "fixes3_benchmark_sepsis_metrics.csv",
             "sepsis_primary/paired_delta_auroc.csv": "fixes3_benchmark_sepsis_paired.csv",
             "token_density_delta_auroc.csv": "fixes3_token_density_delta.csv",
             "token_density_summary.csv": "fixes3_token_density_summary.csv",

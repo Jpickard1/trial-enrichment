@@ -8,12 +8,10 @@
   matched        Fig. S3  fold in PPV over each comparator at matched sensitivity, MGB
                           (<F>/results/enrichment_framec_v2.csv)
   fm_benchmark   Fig. S4  AUROC heat map of every benchmark model at the three sites
-                          (results/fixes3_benchmark_metrics.csv, with the GenHPF rows taken from
-                          --genhpf-metrics: the manuscript reports SimCLR GenHPF, and the committed
-                          CSV holds the superseded supervised run; see docs/REPRODUCE.md)
+                          (results/fixes3_benchmark_metrics.csv)
 
 Run from pipeline/:
-  BENCH_ROOT=<F> python fig_supplement.py [--genhpf-metrics <FM>/results/<metrics>.csv] [FIG ...]
+  BENCH_ROOT=<F> python fig_supplement.py [FIG ...]
 With no FIG, every figure whose inputs exist is drawn.
 """
 from __future__ import annotations
@@ -149,15 +147,8 @@ HEAT_ROWS = [("prism", "Ours (LightGBM)"), ("prism249_lr", "LR, our features$^\\
 REFERENCE = "prism_full_bench"
 
 
-def fm_benchmark(genhpf_metrics: Path | None) -> None:
+def fm_benchmark() -> None:
     m = pd.read_csv(RESULTS / "fixes3_benchmark_metrics.csv")
-    if genhpf_metrics is None:
-        print("fm_benchmark: no --genhpf-metrics given; the GenHPF row is the superseded supervised run "
-              "and does not match the manuscript")
-    else:
-        g = pd.read_csv(genhpf_metrics)
-        g = g[g.model.isin(["genhpf", "genhpf_simclr"])].assign(model="genhpf")
-        m = pd.concat([m[m.model != "genhpf"], g[m.columns.intersection(g.columns)]], ignore_index=True)
     cols = ORGAN_ORDER + ["mean"]
     cmap = LinearSegmentedColormap.from_list("b", ["#f4f8fd", "#9cc3ec", "#2a78d6", "#0c3a78"])
     fig, axes = plt.subplots(3, 2, figsize=(PAGE_W, 7.4), gridspec_kw={"hspace": 0.22, "wspace": 0.05})
@@ -197,8 +188,6 @@ def fm_benchmark(genhpf_metrics: Path | None) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("figs", nargs="*", choices=["censoring", "thresholds", "matched", "fm_benchmark"])
-    ap.add_argument("--genhpf-metrics", type=Path, default=None,
-                    help="metrics CSV holding the SimCLR GenHPF rows (columns as fixes3_benchmark_metrics.csv)")
     a = ap.parse_args()
     todo = a.figs or ["censoring", "thresholds", "matched", "fm_benchmark"]
     enrich_ok = (BENCH_ROOT / "results" / "enrichment_framec_v2.csv").exists()
@@ -206,4 +195,4 @@ if __name__ == "__main__":
         if f in ("thresholds", "matched") and not enrich_ok:
             print(f"{f}: skipped, {BENCH_ROOT / 'results' / 'enrichment_framec_v2.csv'} not found")
             continue
-        fm_benchmark(a.genhpf_metrics) if f == "fm_benchmark" else globals()[f]()
+        globals()[f]()

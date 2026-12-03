@@ -1,11 +1,15 @@
 #!/usr/bin/env python
-"""Fig. 1: overview schematic (no data are read; the heat map is illustrative).
+"""Fig. 1: overview schematic (no data are read; the patient and its forecast are illustrative).
 
-(a) Forecasting at the enrollment decision: inputs recorded up to the prediction time t_k feed 72
-    classifiers whose forecasts (6 organs x 12 horizons) are drawn on the same time axis as the
-    patient's stay, so the horizons line up with Days 1-3 after t_k.
-(b) Development at MGB and external validation at MIMIC-IV and eICU-CRD without retraining.
-(c) The trial enrollment funnel and its two failure modes, which prognostic enrichment targets.
+(a) One stay on one time axis, in hours relative to the prediction time t_k. Left of t_k: the inputs
+    recorded so far (vital signs, laboratory values, organ support), summarized at the 6-hour grid
+    points. Right of t_k: the forecast of the 72 classifiers, one row per organ and one column per
+    horizon h, the column for h ending at t_k + h. The outlined cells are the horizons whose label is
+    positive for this stay, given the onset marked on the axis.
+(b) Development at MGB and external validation at MIMIC-IV and eICU-CRD without refitting
+    (analysis-cohort ICU stays, Table S1).
+(c) Prognostic enrichment: the enrollment rule sorts enrollable patients into four outcomes, two of
+    which are the failure modes the model is meant to reduce.
 
 Out: PAPER_FIGS/fig1_overview.pdf
 Run: python fig_overview.py
@@ -15,186 +19,205 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 
-from figstyle import GRID, INK, MUTED, ORGAN_LABEL, ORGAN_ORDER, PAGE_W, SITE_STYLE, save
+from figstyle import GRID, INK, MUTED, ORGAN_LABEL, ORGAN_ORDER, PAGE_W, SITE_NAME, SITE_STYLE, save
 
-W, H = 100.0, 56.0
-TARGET = "#c0392b"          # patients who reach the endpoint; also the high end of the risk scale
-NONTARGET = "#b9b9b9"
-PANEL_BG = "#f6f7f9"
-RISK = LinearSegmentedColormap.from_list("risk", ["#fbf3f2", "#f0b8ae", "#d9604c", "#9e1f14"])
+W, H = 182.0, 101.5                       # drawing units: millimetres at print size (7.16 in wide)
+TARGET = "#b8322a"                        # patients who reach the endpoint
+NONTARGET = "#bdbdbd"
+RULE = "#d4d4d4"                          # panel separators
+RISK = LinearSegmentedColormap.from_list("risk", ["#fdf1ee", "#f6c3b7", "#e4806d", "#c0392b", "#7f1610"])
+FS, FS_S, FS_T = 7.0, 6.2, 8.0            # body, small and panel-title font sizes (pt)
+
+# Shared time axis of panel (a): t = -42 h at XL, t_k at X0, t = +72 h at XR.
+XL, XR, T_PAST, T_FUT = 31.0, 178.0, 42, 72
+S = (XR - XL) / (T_PAST + T_FUT)
+X0 = XL + T_PAST * S
+
+
+def tx(h: float) -> float:
+    return X0 + h * S
 
 
 # --- primitives ----------------------------------------------------------------------------------
-def box(ax, x, y, w, h, fc="white", ec=INK, lw=0.6, r=0.8, z=2):
+def box(ax, x, y, w, h, fc="white", ec=INK, lw=0.6, r=1.0, z=2, **kw):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", fc=fc, ec=ec, lw=lw,
-                                zorder=z))
+                                zorder=z, **kw))
 
 
-def arrow(ax, p, q, lw=0.8, color=INK, style="-|>", ms=6, z=3, **kw):
-    ax.add_patch(FancyArrowPatch(p, q, arrowstyle=style, mutation_scale=ms, lw=lw, color=color, zorder=z,
+def arrow(ax, p, q, lw=0.7, color=INK, ms=6, z=3, **kw):
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=ms, lw=lw, color=color, zorder=z,
                                  shrinkA=0, shrinkB=0, **kw))
 
 
 def person(ax, x, y, s=1.0, color=INK, z=4):
-    """A person glyph standing on (x, y), about 3.2*s high."""
-    ax.add_patch(Circle((x, y + 2.3 * s), 0.55 * s, fc=color, ec="none", zorder=z))
-    ax.add_patch(FancyBboxPatch((x - 0.8 * s, y), 1.6 * s, 1.75 * s,
-                                boxstyle=f"round,pad=0,rounding_size={0.55 * s}", fc=color, ec="none", zorder=z))
-
-
-def hospital(ax, x, y, color, s=1.0):
-    """A hospital glyph centred on x, standing on y, about 6*s wide."""
-    w, h = 6.0 * s, 4.2 * s
-    ax.add_patch(Rectangle((x - w / 2, y), w, h, fc=color, ec="none", zorder=3))
-    ax.add_patch(Rectangle((x - w / 2 - 0.3 * s, y + h), w + 0.6 * s, 0.55 * s, fc=INK, ec="none", zorder=3))
-    for i in range(4):
-        for j in range(2):
-            ax.add_patch(Rectangle((x - w / 2 + 0.55 * s + i * 1.35 * s, y + 1.6 * s + j * 1.2 * s), 0.7 * s, 0.6 * s,
-                                   fc="white", ec="none", zorder=4))
-    ax.add_patch(Rectangle((x - 0.45 * s, y), 0.9 * s, 1.2 * s, fc="white", ec="none", zorder=4))
-    cx, cy = x, y + h + 1.45 * s                                       # cross on the roof
-    ax.add_patch(Rectangle((cx - 0.75 * s, cy - 0.25 * s), 1.5 * s, 0.5 * s, fc=TARGET, ec="none", zorder=4))
-    ax.add_patch(Rectangle((cx - 0.25 * s, cy - 0.75 * s), 0.5 * s, 1.5 * s, fc=TARGET, ec="none", zorder=4))
+    """Person glyph standing on (x, y), about 3.3*s high and 1.7*s wide."""
+    ax.add_patch(Circle((x, y + 2.55 * s), 0.62 * s, fc=color, ec="none", zorder=z))
+    ax.add_patch(FancyBboxPatch((x - 0.85 * s, y), 1.7 * s, 1.75 * s,
+                                boxstyle=f"round,pad=0,rounding_size={0.6 * s}", fc=color, ec="none", zorder=z))
 
 
 def title(ax, x, y, label, text):
-    ax.text(x, y, label, fontweight="bold", fontsize=8.5, va="top")
-    ax.text(x + 3.0, y, text, fontweight="bold", fontsize=8, va="top")
+    ax.text(x, y, label, fontweight="bold", fontsize=FS_T + 0.5, va="top")
+    ax.text(x + 5.2, y, text, fontweight="bold", fontsize=FS_T, va="top")
 
 
 # --- panel (a) ------------------------------------------------------------------------------------
 def panel_a(ax):
-    box(ax, 0, 22.5, 66.5, 33.5, fc=PANEL_BG, ec="none", r=1.2, z=0)
-    title(ax, 1.0, 55.0, "(a)", "Forecasting organ dysfunction at the enrollment decision")
+    title(ax, 0.5, 99.5, "(a)", "Forecasting new organ dysfunction at the prediction time")
+    rng = np.random.default_rng(3)
+    t_axis = 51.0
 
-    # time axis: t_k at X0, 72 h after it at X1 (heat-map columns are 6..72 h)
-    X0, X1 = 40.5, 64.5
-    cell = (X1 - X0) / 12
+    # grid points every 6 h before t_k, and t_k itself
+    for h in range(-T_PAST, 1, 6):
+        ax.plot([tx(h)] * 2, [74.8, 92.5], color=GRID, lw=0.5, zorder=0)
+    ax.plot([X0, X0], [t_axis, 93.5], color=INK, lw=0.9, zorder=3)
+    ax.text(X0, 94.0, "$t_k$", fontsize=FS + 1, ha="center", va="bottom")
+    ax.text(X0 - 2.0, 94.4, "recorded", fontsize=FS_S, ha="right", va="bottom", color=MUTED, style="italic")
+    ax.text(X0 + 2.0, 94.4, "forecast", fontsize=FS_S, ha="left", va="bottom", color=MUTED, style="italic")
 
-    # inputs and model, left of t_k (data recorded up to t_k)
-    chips = [("Vital signs", "#5b8fd9"), ("Laboratory values", "#8a6cc4"), ("Organ support", "#3e9e7d")]
-    for i, (lab, c) in enumerate(chips):
-        y = 45.5 - i * 4.0
-        box(ax, 1.5, y, 13.4, 3.0, fc="white", ec=GRID, lw=0.6, r=0.6)
-        ax.add_patch(Circle((3.2, y + 1.5), 0.75, fc=c, ec="none", zorder=3))
-        ax.text(4.6, y + 1.5, lab, fontsize=6.8, va="center")
-    ax.text(8.2, 35.6, "228 features, every 6 h", fontsize=6.3, ha="center", va="center", color=MUTED,
-            style="italic")
-    arrow(ax, (15.1, 42.5), (16.9, 42.5))
-    box(ax, 17.1, 37.5, 12.4, 10.0, fc="white", ec=INK, lw=0.7, r=0.8)
-    for k, dx in enumerate((-2.6, 0, 2.6)):                           # three small trees
-        tx, ty = 23.3 + dx, 44.6
-        ax.plot([tx, tx - 0.9, tx, tx + 0.9, tx], [ty, ty - 1.4, ty, ty - 1.4, ty], color=INK, lw=0.5, zorder=3)
-        for px in (tx - 0.9, tx + 0.9):
-            ax.add_patch(Circle((px, ty - 1.6), 0.35, fc=TARGET if (k + int(px > tx)) % 2 else MUTED,
-                                ec="none", zorder=4))
-        ax.add_patch(Circle((tx, ty + 0.2), 0.35, fc=INK, ec="none", zorder=4))
-    ax.text(23.3, 40.4, "72 classifiers", fontsize=6.8, ha="center", va="center", fontweight="bold")
-    ax.text(23.3, 38.6, "6 organs × 12 horizons", fontsize=6.2, ha="center", va="center")
-    arrow(ax, (29.8, 42.5), (32.2, 42.5))
+    # inputs recorded up to t_k
+    tracks = [("Vital signs", 89.5), ("Laboratory values", 83.0), ("Organ support", 77.0)]
+    for lab, y in tracks:
+        ax.text(XL - 2.0, y, lab, fontsize=FS, ha="right", va="center")
+        ax.plot([tx(-T_PAST), X0], [y - 2.2] * 2, color=GRID, lw=0.5, zorder=1)
+    t = np.linspace(-T_PAST, 0, 400)                                   # heart rate drifting up
+    hr = 89.5 - 0.4 + 1.2 * np.sin(t / 2.3) * 0.5 + 0.035 * (t + T_PAST) + rng.normal(0, 0.18, t.size)
+    ax.plot(tx(t), hr - 1.2, color=INK, lw=0.6, zorder=2)
+    tl = np.array([-39, -31, -22, -17, -11, -5, -2])                    # sparse, irregular labs
+    vl = 83.0 - 1.6 + np.array([0.2, 0.5, 0.9, 1.4, 2.0, 2.6, 3.0])
+    ax.plot(tx(tl), vl, color=MUTED, lw=0.5, ls=(0, (1.5, 1.2)), zorder=2)
+    ax.plot(tx(tl), vl, "o", ms=2.6, mfc="white", mec=INK, mew=0.6, zorder=3)
+    for a, b, yy in ((-14, 0, 77.0 - 0.4), (-36, -26, 77.0 - 0.4)):    # infusion intervals
+        ax.add_patch(Rectangle((tx(a), yy - 0.9), (b - a) * S, 1.8, fc=INK, ec="none", zorder=2))
 
-    # forecast heat map, drawn on the time axis
-    rng = np.random.default_rng(7)
-    base = {"renal": 0.15, "coag": 0.08, "liver": 0.05, "cns": 0.35, "cardio": 0.55, "resp": 0.25}
-    top, rowh = 50.5, 2.15
+    # model
+    bx, by, bw, bh = X0 + 8.0, 76.0, 54.0, 16.0
+    arrow(ax, (X0 + 0.6, 83.0), (bx - 0.2, 83.0))
+    box(ax, bx, by, bw, bh, fc="white", ec=INK, lw=0.7, r=1.2)
+    ax.text(bx + bw / 2, by + bh - 4.0, "72 gradient-boosted classifiers", fontsize=FS + 0.3, ha="center",
+            va="center", fontweight="bold")
+    ax.text(bx + bw / 2, by + 5.4, "228 features at each 6-hour grid point\n6 organ systems × 12 horizons (6–72 h)",
+            fontsize=FS_S, ha="center", va="center", linespacing=1.35)
+
+    # forecast heat map, column h spanning (t_k + h - 6, t_k + h]
+    top, rowh = 71.5, 2.45
+    onset = 33.0                                                       # this stay's cardiovascular onset
+    base = {"renal": 0.10, "coag": 0.05, "liver": 0.03, "cns": 0.18, "cardio": 0.30, "resp": 0.16}
+    slope = {"renal": 0.020, "coag": 0.012, "liver": 0.010, "cns": 0.028, "cardio": 0.058, "resp": 0.030}
+    arrow(ax, (bx + bw / 2, by - 0.2), (bx + bw / 2, top + 0.6))
     for r, organ in enumerate(ORGAN_ORDER):
         y = top - (r + 1) * rowh
         for c in range(12):
-            v = np.clip(base[organ] + 0.045 * c + rng.normal(0, 0.04), 0, 1)
-            ax.add_patch(Rectangle((X0 + c * cell, y), cell, rowh, fc=RISK(v), ec="white", lw=0.4, zorder=2))
-        ax.text(X0 - 0.6, y + rowh / 2, ORGAN_LABEL[organ], fontsize=5.8, ha="right", va="center")
-    ax.text(X0, top + 0.9, "Forecast risk of new dysfunction", fontsize=6.8, ha="left", va="bottom")
-    # colour key
-    for i in range(20):
-        ax.add_patch(Rectangle((X1 - 8.0 + i * 0.4, top - 6 * rowh - 4.4), 0.4, 0.9, fc=RISK(i / 19), ec="none", zorder=2))
-    ax.text(X1 - 8.4, top - 6 * rowh - 3.95, "Low", fontsize=5.6, ha="right", va="center")
-    ax.text(X1 + 0.4, top - 6 * rowh - 3.95, "High", fontsize=5.6, ha="left", va="center")
+            v = np.clip(base[organ] + slope[organ] * c + rng.normal(0, 0.015), 0, 0.97)
+            ax.add_patch(Rectangle((tx(6 * c), y), 6 * S, rowh, fc=RISK(v), ec="white", lw=0.5, zorder=2))
+        ax.text(X0 - 1.5, y + rowh / 2, ORGAN_LABEL[organ], fontsize=FS_S, ha="right", va="center")
+    r_cv = ORGAN_ORDER.index("cardio")
+    first = int(np.ceil(onset / 6))                                    # first horizon that covers the onset
+    y_cv = top - (r_cv + 1) * rowh
+    ax.add_patch(Rectangle((tx(6 * (first - 1)), y_cv), (12 - first + 1) * 6 * S, rowh, fc="none", ec=INK,
+                           lw=0.9, zorder=4))
+    # onset on the axis, linked to the outlined cells
+    ax.plot([tx(onset)] * 2, [t_axis + 0.9, y_cv], color=TARGET, lw=0.6, ls=(0, (2, 1.4)), zorder=3)
+    ax.add_patch(Polygon([(tx(onset) - 1.1, t_axis + 2.2), (tx(onset) + 1.1, t_axis + 2.2), (tx(onset), t_axis + 0.4)],
+                         closed=True, fc=TARGET, ec="none", zorder=5))
+    ax.text(tx(onset) + 1.6, t_axis + 1.5, "cardiovascular onset", fontsize=FS_S, color=TARGET, va="center")
 
-    # patient timeline
-    ty = 29.5
-    arrow(ax, (1.5, ty), (X1 + 1.6, ty), lw=0.8)
-    ax.add_patch(Rectangle((X0 - 8.0, ty - 1.3), 13.0, 2.6, fc="#d9d9d9", ec="none", zorder=1))
-    ax.text(X0 - 1.5, ty - 2.3, "Enrollment window", fontsize=6.3, ha="center", va="top")
-    ax.add_patch(Circle((3.0, ty), 0.7, fc="white", ec=INK, lw=0.7, zorder=4))
-    ax.text(3.0, ty - 2.3, "ICU admission", fontsize=6.3, ha="left", va="top")
-    ax.plot([X0, X0], [ty, top], color=INK, lw=0.6, ls=(0, (2, 1.5)), zorder=1)
-    ax.add_patch(Circle((X0, ty), 0.8, fc=INK, ec="none", zorder=4))
-    ax.text(X0 - 1.0, ty + 1.0, "$t_k$", fontsize=7.5, ha="right", va="bottom")
-    for d in (1, 2, 3):
-        x = X0 + d * 4 * cell
-        ax.plot([x, x], [ty - 0.6, ty + 0.6], color=INK, lw=0.6, zorder=3)
-        ax.text(x, ty - 2.3, f"Day {d}" if d < 3 else "Day 3", fontsize=6.3, ha="center", va="top")
-        ax.text(x - cell / 2, top - 6 * rowh - 0.4, f"{24 * d}", fontsize=5.6, ha="center", va="top")
-    ax.text(X0 + cell / 2, top - 6 * rowh - 0.4, "6", fontsize=5.6, ha="center", va="top")
-    ax.text(X1 + 0.6, top - 6 * rowh - 0.4, "h", fontsize=5.6, ha="left", va="top")
-    xo = X0 + 6.6 * cell
-    ax.add_patch(Circle((xo, ty), 0.8, fc=TARGET, ec="none", zorder=4))
-    ax.text(xo, ty + 1.3, "Onset", fontsize=6.3, ha="center", va="bottom", color=TARGET)
-    ax.text(1.5, 32.2, "Data recorded up to $t_k$", fontsize=6.3, ha="left", va="bottom", color=MUTED, style="italic")
+    # colour key and cell legend, right of the model box
+    kx, ky = XR - 30.0, 86.5
+    ax.text(kx, ky + 3.4, "Forecast risk", fontsize=FS_S, va="bottom")
+    n = 40
+    for i in range(n):
+        ax.add_patch(Rectangle((kx + i * 30.0 / n, ky), 30.0 / n, 2.2, fc=RISK(i / (n - 1)), ec="none", zorder=2))
+    ax.text(kx, ky - 0.6, "0", fontsize=FS_S - 0.4, ha="center", va="top")
+    ax.text(kx + 30.0, ky - 0.6, "1", fontsize=FS_S - 0.4, ha="center", va="top")
+    ax.add_patch(Rectangle((kx, 77.0), 4.0, 2.2, fc="white", ec=INK, lw=0.9, zorder=2))
+    ax.text(kx + 5.5, 78.1, "positive label", fontsize=FS_S, va="center")
+
+    # time axis
+    ax.plot([XL, XR], [t_axis, t_axis], color=INK, lw=0.6, zorder=2)
+    for h in range(-36, T_FUT + 1, 12):
+        ax.plot([tx(h)] * 2, [t_axis, t_axis - 0.9], color=INK, lw=0.6)
+        ax.text(tx(h), t_axis - 1.6, f"{h:+d}" if h else "0", fontsize=FS_S, ha="center", va="top")
+    ax.text((XL + XR) / 2, t_axis - 5.6, "Hours relative to the prediction time $t_k$", fontsize=FS,
+            ha="center", va="top")
 
 
 # --- panel (b) ------------------------------------------------------------------------------------
+def site_box(ax, x, y, w, h, site, lines):
+    box(ax, x, y, w, h, fc="white", ec=GRID, lw=0.7, r=1.0)
+    ax.add_patch(Rectangle((x, y + 0.6), 1.4, h - 1.2, fc=SITE_STYLE[site][0], ec="none", zorder=3))
+    ax.text(x + 3.6, y + h - 3.0, SITE_NAME[site], fontsize=FS + 0.3, fontweight="bold", va="center")
+    for i, s in enumerate(lines):
+        ax.text(x + 3.6, y + h - 7.3 - 3.8 * i, s, fontsize=FS_S, va="center")
+
+
 def panel_b(ax):
-    box(ax, 68.0, 22.5, 32.0, 33.5, fc=PANEL_BG, ec="none", r=1.2, z=0)
-    title(ax, 69.0, 55.0, "(b)", "Development and validation")
-    cx = 84.0
-    hospital(ax, cx, 44.0, SITE_STYLE["mgb"][0], s=0.95)
-    ax.text(cx + 3.9, 46.2, "MGB", fontsize=7.2, fontweight="bold", va="center")
-    ax.text(cx + 3.9, 44.4, "development", fontsize=6.2, va="center")
-    arrow(ax, (cx, 43.4), (cx, 39.6))
-    box(ax, cx - 7.0, 35.8, 14.0, 3.6, fc="white", ec=INK, lw=0.7, r=0.7)
-    ax.text(cx, 37.6, "Fitted once at MGB", fontsize=6.6, ha="center", va="center")
-    for x, site, name in ((cx - 8.0, "mimic", "MIMIC-IV"), (cx + 8.0, "eicu", "eICU-CRD")):
-        arrow(ax, (cx + (x - cx) * 0.35, 35.6), (x, 32.6), connectionstyle="arc3,rad=0")
-        hospital(ax, x, 26.6, SITE_STYLE[site][0], s=0.85)
-        ax.text(x, 24.9, name, fontsize=7.0, fontweight="bold", ha="center", va="center")
-    ax.text(cx, 33.6, "applied unchanged", fontsize=6.0, ha="center", va="center", color=MUTED, style="italic")
+    title(ax, 0.5, 40.6, "(b)", "Development and external validation")
+    site_box(ax, 1.0, 12.5, 28.0, 15.0, "mgb", ["87,818 ICU stays", "development"])
+    ex = 40.0
+    site_box(ax, ex, 21.0, 28.0, 15.0, "mimic", ["92,907 ICU stays", "external validation"])
+    site_box(ax, ex, 3.0, 28.0, 15.0, "eicu", ["182,161 ICU stays", "external validation"])
+    jx = 34.0
+    ax.plot([29.3, jx], [20.0, 20.0], color=INK, lw=0.7, zorder=3)
+    ax.plot([jx, jx], [10.5, 28.5], color=INK, lw=0.7, zorder=3)
+    for y in (28.5, 10.5):
+        arrow(ax, (jx, y), (ex - 0.4, y))
+    ax.text(15.0, 8.5, "fitted once; applied\nunchanged, without\nrefitting or recalibration", fontsize=FS_S,
+            ha="center", va="top", color=MUTED, style="italic", linespacing=1.2)
 
 
 # --- panel (c) ------------------------------------------------------------------------------------
 def panel_c(ax):
-    box(ax, 0, 0, 100, 21.0, fc=PANEL_BG, ec="none", r=1.2, z=0)
-    title(ax, 1.0, 20.0, "(c)", "Trial enrollment and its two failure modes")
-    stages = [("Population", [1, 0, 0, 1, 0, 0, 1, 0, 0, 0]), ("Eligible", [1, 0, 1, 0, 0, 1, 0]),
-              ("Enrollable", [1, 0, 1, 0, 1])]
-    x, y0, bh = 1.5, 4.0, 9.5
-    for k, (name, who) in enumerate(stages):
-        bw = 1.9 * len(who) + 2.0
-        box(ax, x, y0, bw, bh, fc="white", ec=GRID, lw=0.7, r=0.8)
-        for i, t in enumerate(who):
-            person(ax, x + 2.0 + i * 1.9, y0 + 4.2, s=0.62, color=TARGET if t else NONTARGET)
-        ax.text(x + bw / 2, y0 + 2.0, name, fontsize=7, ha="center", va="center", fontweight="bold")
-        x += bw
-        if k < len(stages) - 1:
-            arrow(ax, (x + 0.3, y0 + bh / 2), (x + 2.7, y0 + bh / 2))
-        x += 3.0
-    # enrollment decision -> three outcomes
-    src = (x - 2.7, y0 + bh / 2)
-    ox, ow, oh = x + 7.0, 17.0, 3.6
-    rows = [("Target, enrolled", TARGET, None, 13.6), ("Target, not enrolled", TARGET, "Missed enrollment", 8.4),
-            ("Nontarget, enrolled", NONTARGET, "Cohort dilution", 3.2)]
-    xm = src[0] + 3.5
-    ax.plot([src[0], xm], [src[1], src[1]], color=INK, lw=0.8, zorder=3)
-    ax.plot([xm, xm], [rows[-1][3] + oh / 2, rows[0][3] + oh / 2], color=INK, lw=0.8, zorder=3)
-    ax.text(xm, rows[0][3] + oh / 2 + 1.0, "Enrollment rule", fontsize=6.2, ha="center", va="bottom",
-            color=MUTED, style="italic")
-    for lab, c, fail, yy in rows:
-        arrow(ax, (xm, yy + oh / 2), (ox - 0.3, yy + oh / 2))
-        box(ax, ox, yy, ow, oh, fc="white", ec=TARGET if fail else GRID, lw=0.8 if fail else 0.7, r=0.6)
-        person(ax, ox + 1.6, yy + 0.55, s=0.6, color=c)
-        ax.text(ox + 3.0, yy + oh / 2, lab, fontsize=6.6, va="center")
-        if fail:
-            ax.plot([ox + ow + 0.4, ox + ow + 2.4], [yy + oh / 2] * 2, color=TARGET, lw=0.8)
-            ax.text(ox + ow + 2.8, yy + oh / 2, fail, fontsize=7.0, va="center", color=TARGET, fontweight="bold")
+    x0 = 75.0
+    title(ax, x0 + 0.5, 40.6, "(c)", "Prognostic enrichment of trial enrollment")
+    # legend
+    person(ax, x0 + 2.0, 33.0, s=0.75, color=TARGET)
+    ax.text(x0 + 3.6, 34.2, "will reach the endpoint", fontsize=FS_S, va="center")
+    person(ax, x0 + 34.0, 33.0, s=0.75, color=NONTARGET)
+    ax.text(x0 + 35.6, 34.2, "will not", fontsize=FS_S, va="center")
+
+    # enrollable pool
+    pool = [[1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]]
+    px, py, pw, ph = x0 + 1.0, 3.5, 24.0, 25.0
+    box(ax, px, py, pw, ph, fc="white", ec=GRID, lw=0.7, r=1.0)
+    for i, row in enumerate(pool):
+        for j, v in enumerate(row):
+            person(ax, px + 4.6 + j * 5.0, py + 15.0 - i * 5.6, s=0.95, color=TARGET if v else NONTARGET)
+    ax.text(px + pw / 2, py + ph - 3.2, "Enrollable patients", fontsize=FS, ha="center", va="center")
+    arrow(ax, (px + pw + 0.6, py + ph / 2 - 1.0), (x0 + 37.4, py + ph / 2 - 1.0))
+    ax.text(px + pw + 6.2, py + ph / 2 + 0.8, "enrollment\nrule", fontsize=FS_S, ha="center", va="bottom",
+            color=MUTED, style="italic", linespacing=1.1)
+
+    # 2 x 2 outcome table: rows = will / will not reach the endpoint, columns = enrolled / not enrolled
+    mx, my, cw, chh = x0 + 38.0, 2.0, 34.0, 12.4
+    ax.text(mx + cw / 2, my + 2 * chh + 1.4, "Enrolled", fontsize=FS, ha="center", va="bottom", fontweight="bold")
+    ax.text(mx + 1.5 * cw, my + 2 * chh + 1.4, "Not enrolled", fontsize=FS, ha="center", va="bottom",
+            fontweight="bold")
+    cells = [  # (col, row from top, label, failure?, colour, n)
+        (0, 0, "Correctly enrolled", False, TARGET, 2), (1, 0, "Missed enrollment", True, TARGET, 1),
+        (0, 1, "Cohort dilution", True, NONTARGET, 2), (1, 1, "Correctly excluded", False, NONTARGET, 3)]
+    for col, row, lab, fail, colour, n in cells:
+        x, y = mx + col * cw, my + (1 - row) * chh
+        box(ax, x + 0.5, y + 0.5, cw - 1.0, chh - 1.0, fc="#fbeeec" if fail else "white",
+            ec=TARGET if fail else GRID, lw=0.9 if fail else 0.7, r=0.9)
+        for k in range(n):
+            person(ax, x + 3.6 + k * 3.4, y + chh / 2 - 1.6, s=0.9, color=colour)
+        ax.text(x + 14.0, y + chh / 2, lab.replace(" ", "\n", 1), fontsize=FS_S + 0.3, ha="left", va="center",
+                color=TARGET if fail else INK, fontweight="bold" if fail else "normal", linespacing=1.15)
 
 
 def main() -> None:
     fig = plt.figure(figsize=(PAGE_W, PAGE_W * H / W))
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_aspect("equal"); ax.axis("off")
-    panel_a(ax); panel_b(ax); panel_c(ax)
+    # panel (a) is drawn in y = 41..100, panels (b) and (c) in y = 0..42.5; stacked, same scale
+    ax_a = fig.add_axes([0, 42.5 / H, 1, 59 / H]); ax_a.set_ylim(41, 100)
+    ax = fig.add_axes([0, 0, 1, 42.5 / H]); ax.set_ylim(0, 42.5)
+    for a in (ax_a, ax):
+        a.set_xlim(0, W); a.set_aspect("equal"); a.axis("off")
+    panel_a(ax_a); panel_b(ax); panel_c(ax)
+    ax.plot([0, W], [42.3, 42.3], color=RULE, lw=0.6)                 # separators
+    ax.plot([72.5, 72.5], [1.0, 40.6], color=RULE, lw=0.6)
     save(fig, "fig1_overview")
 
 
